@@ -9,6 +9,7 @@ param(
     [switch]$BuildOnly,   # Build uniquement
     [switch]$InstallOnly, # Install uniquement
     [switch]$Package,     # Packaging (wheel)
+    [switch]$SetupVenv,   # Creation du venv doc/tests (Python python.org requis)
     [switch]$Tests,       # Tests CTest
     [switch]$ZipLegacy    # Zip of the install tree (legacy binary deliverable, J3c3)
 )
@@ -134,6 +135,37 @@ function Invoke-PrepareEnvironment {
     End-Step "PrepareEnvironment"
 }
 
+function Invoke-SetupVenv {
+    Start-Step "SetupVenv"
+
+    Write-Step "🐍 Creation of venv3${PyMinor}doc (doc/tests, python.org Python required)..." "Green"
+
+    # Base Python : python.org officiel requis (pas le Python de l'environnement conda).
+    # Gestionnaire d'installations python.org d'abord, puis emplacement historique.
+    $pythonCandidates = @(
+        "$env:LOCALAPPDATA\Python\pythoncore-3.$PyMinor-64\python.exe",
+        "$env:LOCALAPPDATA\Programs\Python\Python3$PyMinor\python.exe"
+    )
+    $BasePython = $pythonCandidates | Where-Object { Test-Path $_ } | Select-Object -First 1
+    if (-not $BasePython) {
+        Write-Host "Error: python.org Python 3.$PyMinor not found. Tried:" -ForegroundColor Red
+        $pythonCandidates | ForEach-Object { Write-Host "  $_" -ForegroundColor Red }
+        Write-Log "SetupVenv: python.org Python 3.$PyMinor not found"
+        exit 1
+    }
+    Write-Host "Base Python: $BasePython"
+    Write-Log "SetupVenv base python: $BasePython"
+
+    # Recreation complete du venv (meme regle que la chaine macOS, cible python_buildenv)
+    if (Test-Path $PythonVenv) { Remove-Item -Recurse -Force $PythonVenv }
+    & $BasePython -m venv $PythonVenv
+
+    & "$PythonVenv/Scripts/python.exe" -m pip install --upgrade pip
+    & "$PythonVenv/Scripts/python.exe" -m pip install numpy requests psutil scipy sphinx_rtd_theme numpy-quaternion cmake matplotlib build twine
+
+    End-Step "SetupVenv"
+}
+
 function Invoke-Configure {
     Start-Step "Configure"
 
@@ -169,8 +201,8 @@ function Invoke-Configure {
         "-DFBX_ZLIB_LIBRARY_FILE=$fbxSdk/lib/x64/release/zlib.lib",
         "-DLIBIGL_INCLUDE_DIR=$libiglDir/include",
         "-DLIBIGL_RELEASE_LIBRARY_FILE=$libiglDir/out/install/x64-Release/lib/igl.lib",
-        "-DMPIR_INCLUDE_DIR=$condaRoot/Library/include",
-        "-DMPIR_RELEASE_LIBRARY_FILE=$condaRoot/Library/lib/mpir.lib",
+        "-DMPIR_INCLUDE_DIR=$corkDir/contrib/mpir-3.0-conda/lib/x64/Release",
+        "-DMPIR_RELEASE_LIBRARY_FILE=$corkDir/contrib/mpir-3.0-conda/lib/x64/Release/mpir_static.lib",
         "-DOPENCASCADE_INC_DIR=$condaRoot/Library/include/opencascade",
         "-DOPENCASCADE_LIB_DIR=$condaRoot/Library/lib",
         "-DOPENCASCADE_DLL_DIR=$condaRoot/Library/bin",
@@ -200,6 +232,11 @@ function Invoke-Install {
     Start-Step "Install"
     Write-Step "📦 Install..." "Green"
 
+    if (-not (Test-Path "$PythonVenv/Scripts/python.exe")) {
+        Write-Host "Error: missing venv '$PythonVenv' (needed for documentation). Run: .\build.ps1 -SetupVenv -PyMinor=$PyMinor" -ForegroundColor Red
+        exit 1
+    }
+
     if (Test-Path $InstallRoot) { Remove-Item -Recurse -Force $InstallRoot }
     Set-Location $BuildDir
     cmake --install . 2>&1 | Tee-Object -FilePath $Global:LogFile -Append
@@ -210,6 +247,11 @@ function Invoke-Install {
 
 function Invoke-Package {
     Start-Step "Package"
+
+    if (-not (Test-Path "$PythonVenv/Scripts/python.exe")) {
+        Write-Host "Error: missing venv '$PythonVenv'. Run: .\build.ps1 -SetupVenv -PyMinor=$PyMinor" -ForegroundColor Red
+        exit 1
+    }
 
     # Write-Step "📦 Packaging CloudComPy..." "Cyan"
 
@@ -292,6 +334,11 @@ function Invoke-Tests {
     Start-Step "Tests"
     Write-Step "🧪 Launching PythonAPI tests..." "Cyan"
 
+    if (-not (Test-Path "$PythonVenv/Scripts/python.exe")) {
+        Write-Host "Error: missing venv '$PythonVenv'. Run: .\build.ps1 -SetupVenv -PyMinor=$PyMinor" -ForegroundColor Red
+        exit 1
+    }
+
     $venvActivate = Join-Path $PythonVenv "Scripts/Activate.ps1"
     & $venvActivate
 
@@ -325,8 +372,15 @@ function Invoke-Tests {
 
 Invoke-PrepareEnvironment
 
+if ($SetupVenv) {
+    Invoke-SetupVenv
+    Show-Summary
+    exit
+}
+
 if ($All) {
     Invoke-Clean
+    Invoke-SetupVenv
     Invoke-Configure
     Invoke-Build
     Invoke-Install
@@ -374,4 +428,4 @@ if ($Tests) {
     exit
 }
 
-Write-Host "ℹ️ No switch provided. Use -All, -FromScratch, -BuildOnly, -InstallOnly, -Package, -ZipLegacy or -Tests. Add also -PyMinor=10|11|12|13|14 to specify the Python version." -ForegroundColor Yellow
+Write-Host "ℹ️ No switch provided. Use -All, -FromScratch, -BuildOnly, -InstallOnly, -Package, -SetupVenv, -ZipLegacy or -Tests. Add also -PyMinor=10|11|12|13|14|15 to specify the Python version." -ForegroundColor Yellow
