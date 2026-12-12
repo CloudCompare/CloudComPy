@@ -1,7 +1,7 @@
 
 param(
 
-    [ValidateSet("10","11","12","13","14")]
+    [ValidateSet("10","11","12","13","14","15")]
     [string]$PyMinor = "12",
 
     [switch]$All,         # Clean + Configure + Build + Install + Package + Tests
