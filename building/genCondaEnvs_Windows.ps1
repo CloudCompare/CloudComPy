@@ -4,7 +4,7 @@
 # solver/channel settings, and the committed reference conda-list_Windows11_3xx
 # is refreshed from the environment actually built.
 #
-# Usage: .\genCondaEnvs_Windows.ps1 [PYMINOR ...]     (default: all supported versions 11 12 13 14)
+# Usage: .\genCondaEnvs_Windows.ps1 [PYMINOR ...]     (default: all supported versions 11 12 13 14 15)
 
 param(
     [Parameter(Position=0, ValueFromRemainingArguments=$true)]
@@ -42,7 +42,7 @@ function Error-Exit([string]$message) {
 }
 
 if ($PyMinors.Count -eq 0) {
-    $PyMinors = @("11", "12", "13", "14")
+    $PyMinors = @("11", "12", "13", "14", "15")
 }
 
 foreach ($py in $PyMinors) {
