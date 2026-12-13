@@ -20,7 +20,7 @@ dependencies:
  - opencv=4.13
  - occt=7.9
  - openssl=3.6
- - pcl=1.15.1
+ - pcl=1.15.1=headless*
  - pdal>=2.7
  - pkgconfig
  - psutil=7.2
