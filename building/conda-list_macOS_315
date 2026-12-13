@@ -50,7 +50,7 @@ cmake                                   4.3.4               h8cb302d_0          
 comm                                    0.2.3               pyhe01879c_0           conda-forge
 contourpy                               1.4.0               py315h4986dd6_3        conda-forge
 cpd                                     0.5.5               h420ef59_2             conda-forge
-cpython                                 3.15.2              py315hd8ed1ab_103      conda-forge
+cpython                                 3.15.3              py315hd8ed1ab_100      conda-forge
 cycler                                  0.12.1              pyhcf101f3_2           conda-forge
 cyrus-sasl                              2.1.28              hb2a9533_2             conda-forge
 dav1d                                   1.2.1               hb547adb_0             conda-forge
@@ -173,14 +173,14 @@ libfabric1                              2.7.0               hbfe8426_1          
 libffi                                  3.7.0               h47dc5ef_1             conda-forge
 libfreetype                             2.15.0              hce30654_0             conda-forge
 libfreetype6                            2.15.0              h2127bc0_0             conda-forge
-libgcc                                  16.2.0              h3cf6597_7             conda-forge
+libgcc                                  16.2.0              h3cf6597_8             conda-forge
 libgdal-arrow-parquet                   3.13.3              hd4a3e4f_5             conda-forge
 libgdal-core                            3.13.3              h8348644_5             conda-forge
 libgdal-hdf5                            3.13.3              hc5062e7_5             conda-forge
 libgdal-pg                              3.13.3              h2b11ed7_5             conda-forge
 libgdal-tiledb                          3.13.3              h5387729_5             conda-forge
-libgfortran                             16.2.0              h07b0088_7             conda-forge
-libgfortran5                            16.2.0              hdb7a957_7             conda-forge
+libgfortran                             16.2.0              h07b0088_8             conda-forge
+libgfortran5                            16.2.0              hdb7a957_8             conda-forge
 libglib                                 2.90.1              h653958b_2             conda-forge
 libgoogle-cloud                         3.12.0              h575df3b_1             conda-forge
 libgoogle-cloud-storage                 3.12.0              h31a50c6_1             conda-forge
@@ -346,7 +346,7 @@ python                                  3.15.2              h2e4dbab_102_cp315  
 python-abi3                             3.15                h97fd899_3             conda-forge
 python-dateutil                         4.0.0               pyh5ded981_0           conda-forge
 python-fastjsonschema                   2.22.3              pyh5ded981_0           conda-forge
-python-gil                              3.15.2              h4df99d1_103           conda-forge
+python-gil                              3.15.3              h4df99d1_100           conda-forge
 python-json-logger                      4.2.0               pyhd8ed1ab_0           conda-forge
 python-pdal                             3.5.5               np2py315h38f052a_1     conda-forge
 python-tzdata                           2026.6              pyh5ded981_0           conda-forge
@@ -375,7 +375,7 @@ shaderc                                 2026.3              hfd4ff19_1          
 six                                     1.17.0              pyhe01879c_1           conda-forge
 snappy                                  1.2.2               h3951085_2             conda-forge
 sniffio                                 1.3.1               pyhd8ed1ab_2           conda-forge
-soupsieve                               4.1.4               pyhd8ed1ab_0           conda-forge
+soupsieve                               4.1.5               pyhd8ed1ab_0           conda-forge
 spdlog                                  1.17.0              h760df91_2             conda-forge
 spirv-tools                             2026.4              hc0b298b_2             conda-forge
 sqlite                                  3.54.1              ha9f7ffe_0             conda-forge
@@ -388,7 +388,7 @@ tiledb                                  2.30.1              h27eb5b4_24         
 tk                                      8.6.13              hbeba79b_4             conda-forge
 tornado                                 6.6.2               py315h4a77b07_0        conda-forge
 traitlets                               5.16.1              pyhcf101f3_0           conda-forge
-turbohtml                               1.16.5              py315h4a77b07_2        conda-forge
+turbohtml                               1.17.2              py315h4a77b07_0        conda-forge
 typing-extensions                       4.16.0              h69aa097_0             conda-forge
 typing_extensions                       4.16.0              pyhcf101f3_0           conda-forge
 typing_utils                            0.1.0               pyhd8ed1ab_1           conda-forge
