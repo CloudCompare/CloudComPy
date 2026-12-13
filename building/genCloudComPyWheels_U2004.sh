@@ -188,6 +188,35 @@ PYEOF
     --exclude 'libGLU.so*' \
     --exclude 'libGLX.so*' \
     --exclude 'libGLES.so*'
+
+    # J4e: renommer les libstdc++/libgcc_s embarquees en SONAMEs prives.
+    # Un SONAME deja charge par un autre paquet (ex: numpy importe avant
+    # cloudComPy mappe le libstdc++ systeme, le premier charge gagne) casse
+    # l import sur Ubuntu 20.04 (GLIBCXX_3.4.29 / GCC_12.0.0 non trouves).
+    # Un SONAME prive resout toujours vers la copie embarquee. Valide le
+    # 13/12/2026 sur cp311 (acceptance 64/64 apres fix).
+    command -v patchelf >/dev/null 2>&1 || { echo "Error: patchelf not found"; exit 1; }
+    WHEEL_OUT="wheelhouse/cloudcompy-${CLOUDCOMPY_VERSION}-cp${PYTVER}-cp${PYTVER}-manylinux_2_28_x86_64.whl"
+    [ -f "$WHEEL_OUT" ] || { echo "Error: repaired wheel not found: $WHEEL_OUT"; exit 1; }
+    rm -rf work_fixlibs && mkdir -p work_fixlibs work_fixlibs_out
+    python -m wheel unpack "$WHEEL_OUT" -d work_fixlibs
+    PKG="work_fixlibs/cloudcompy-${CLOUDCOMPY_VERSION}/cloudComPy"
+    for lib in libstdc++.so.6 libgcc_s.so.1; do
+        [ -f "$PKG/$lib" ] || continue
+        mv "$PKG/$lib" "$PKG/$lib.ccp"
+        patchelf --set-soname "$lib.ccp" "$PKG/$lib.ccp"
+        find "$PKG" -type f \( -name "*.so*" -o -name CloudCompare -o -name ccViewer \) \
+            -exec sh -c '
+                lib="$1"; shift
+                for f in "$@"; do
+                    readelf -d "$f" 2>/dev/null | grep -q "$lib" && \
+                        patchelf --replace-needed "$lib" "$lib.ccp" "$f" && echo "    patched: $f"
+                done
+            ' sh "$lib" {} +
+    done
+    python -m wheel pack "work_fixlibs/cloudcompy-${CLOUDCOMPY_VERSION}" -d work_fixlibs_out
+    mv "work_fixlibs_out/cloudcompy-${CLOUDCOMPY_VERSION}-cp${PYTVER}-cp${PYTVER}-manylinux_2_28_x86_64.whl" "$WHEEL_OUT"
+    rm -rf work_fixlibs work_fixlibs_out
     #conda deactivate
 }
 
