@@ -169,6 +169,18 @@ cloudcompy_build()
     cd ${CLOUDCOMPY_BUILD} && make -j${NBTHREADS} && make install
 }
 
+cloudcompy_strip()
+{
+    echo "# --- strip local symbols from the installed binaries ---"
+    # J4e: strip --strip-unneeded removes the symbols not needed for
+    # relocation processing, the dynamic symbols are kept (no-op on the
+    # conda libraries copied into the tree, already stripped). Applied to
+    # the install tree before the tarfile: the delivered binaries are
+    # smaller, the behavior is unchanged.
+    cd ${CLOUDCOMPY_INSTALL} || error_exit "access problem to ${CLOUDCOMPY_INSTALL}"
+    find . -type f \( -name "*.so*" -o -name "CloudCompare" -o -name "ccViewer" \) -exec strip --strip-unneeded {} +
+}
+
 cloudcompy_tarfile()
 {
     echo "# --- generate CloudComPy binaries tarfile ---"
@@ -195,5 +207,6 @@ python_buildenv &&\
 cloudcompy_setenv && \
 cloudcompy_configure && \
 cloudcompy_build && \
+cloudcompy_strip && \
 cloudcompy_tarfile && \
 cloudcompy_test

@@ -119,7 +119,20 @@ repairWheel() {
     cd ${genbase}
     source ${VENV_PYTHON}/bin/activate
     cd "${HOME}/projets/CloudComPy"
-    pip install auditwheel
+    pip install auditwheel wheel
+
+    # J4e: strip the unneeded symbols from our binaries before the repair.
+    # The wheel is unpacked, stripped ("--strip-unneeded" keeps the dynamic
+    # symbols) then repacked: "wheel pack" recomputes the RECORD hashes, and
+    # auditwheel rewrites RECORD again after grafting the conda libraries.
+    # At this stage the wheel contains only our build products (the conda
+    # dependencies are grafted by the repair step afterwards).
+    rm -rf work_strip
+    mkdir -p work_strip
+    python -m wheel unpack CloudComPy/dist/cloudcompy-${CLOUDCOMPY_VERSION}-cp${PYTVER}-cp${PYTVER}-linux_x86_64.whl -d work_strip
+    find work_strip -type f \( -name "*.so" -o -name "CloudCompare" -o -name "ccViewer" \) -exec strip --strip-unneeded {} +
+    python -m wheel pack work_strip/cloudcompy-${CLOUDCOMPY_VERSION} -d CloudComPy/dist
+    rm -rf work_strip
 
     # J3c2, chantier C8 : construit avec le gcc conda, le wheel requiert des symboles
     # GLIBCXX_3.4.32/CXXABI_1.3.15 (libstdc++ GCC 13) et GCC_12.0.0 (libgcc_s) que les

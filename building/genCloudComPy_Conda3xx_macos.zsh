@@ -147,6 +147,21 @@ cloudcompy_build()
     cd ${CLOUDCOMPY_BUILD} && make -j${NBTHREADS} && make install
 }
 
+cloudcompy_strip()
+{
+    echo "# --- strip local symbols from the installed binaries ---"
+    # J4e: strip -x removes local and debug symbols, global symbols are kept,
+    # so the dynamic linker and the plugins are unaffected (no-op on the
+    # conda prerequisites, already stripped). Applied to the install tree
+    # after "make install", before the tarfile and the wheel: both
+    # deliverables are stripped, the wheel RECORD is generated afterwards,
+    # and the legacy tar keeps the same binaries as the wheel (same CDHash,
+    # de facto notarization of the tar via the wheel submission).
+    # Signature and notarization happen later, on the already stripped files.
+    cd ${CLOUDCOMPY_INSTALL} || error_exit "access problem to ${CLOUDCOMPY_INSTALL}"
+    find . -type f \( -name "*.dylib" -o -name "*.so" -o -path "*/Contents/MacOS/*" \) -exec strip -x {} +
+}
+
 cloudcompy_tarfile()
 {
     echo "# --- generate CloudComPy binaries tarfile ---"
@@ -223,6 +238,7 @@ python_buildenv &&\
 cloudcompy_setenv && \
 cloudcompy_configure && \
 cloudcompy_build && \
+cloudcompy_strip && \
 cloudcompy_tarfile && \
 cloudcompy_gen_wheel&& \
 cloudcompy_sign_wheel && \
