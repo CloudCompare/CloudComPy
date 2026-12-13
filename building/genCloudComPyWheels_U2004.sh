@@ -12,6 +12,12 @@ export CONDA_ROOT=${HOME}/miniconda3                                    # root d
 export REPO_DIR=${genbase}/CloudComPy
 export CLOUDCOMPY_VERSION="2.13.90"
 
+# J4e: fail fast with an explicit message instead of continuing (the loop used
+# to ignore failures and exit 0): any failing command aborts the script and
+# prints its line number and the Python index being built.
+set -eE
+trap 'rc=$?; echo "Error: ${0##*/} failed at line $LINENO (python ${pyvers[$i]:-?}, rc=$rc)" 1>&2' ERR
+
 genWheel() {
 
     #conda activate ${CONDA_ENV}
@@ -197,5 +203,5 @@ while [ $i -le $ilast ]; do
   if [ "$action" = "repair" ] ; then
     repairWheel $i
   fi
-  ((i++))
+  i=$((i+1))
 done

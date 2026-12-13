@@ -178,7 +178,7 @@ cloudcompy_strip()
     # the install tree before the tarfile: the delivered binaries are
     # smaller, the behavior is unchanged.
     cd ${CLOUDCOMPY_INSTALL} || error_exit "access problem to ${CLOUDCOMPY_INSTALL}"
-    find . -type f \( -name "*.so*" -o -name "CloudCompare" -o -name "ccViewer" \) -exec strip --strip-unneeded {} +
+    find . -type f \( -name "*.so*" -o -name "CloudCompare" -o -name "ccViewer" \) -exec strip --strip-unneeded {} + || error_exit "strip failed"
 }
 
 cloudcompy_tarfile()
@@ -202,11 +202,11 @@ cloudcompy_test()
     cd cloudComPy/doc/PythonAPI_test && ctest
 }
 
-conda_buildenv && \
-python_buildenv &&\
-cloudcompy_setenv && \
-cloudcompy_configure && \
-cloudcompy_build && \
-cloudcompy_strip && \
-cloudcompy_tarfile && \
-cloudcompy_test
+conda_buildenv || error_exit "conda_buildenv failed"
+python_buildenv || error_exit "python_buildenv failed"
+cloudcompy_setenv || error_exit "cloudcompy_setenv failed"
+cloudcompy_configure || error_exit "cloudcompy_configure failed"
+cloudcompy_build || error_exit "cloudcompy_build failed"
+cloudcompy_strip || error_exit "cloudcompy_strip failed"
+cloudcompy_tarfile || error_exit "cloudcompy_tarfile failed"
+cloudcompy_test || error_exit "cloudcompy_test failed"
