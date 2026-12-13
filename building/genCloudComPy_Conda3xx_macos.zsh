@@ -158,8 +158,24 @@ cloudcompy_strip()
     # and the legacy tar keeps the same binaries as the wheel (same CDHash,
     # de facto notarization of the tar via the wheel submission).
     # Signature and notarization happen later, on the already stripped files.
+    # The code-signature invalidation warnings printed by strip are expected
+    # and silenced below: signing and notarization happen later, on the
+    # already stripped files. Read-only copies in the install tree (e.g.
+    # libfbxsdk.dylib copied from the Autodesk FBX SDK, installed r--r--r--)
+    # are made writable before stripping, otherwise strip fails and aborts
+    # the pipeline.
     cd ${CLOUDCOMPY_INSTALL} || error_exit "access problem to ${CLOUDCOMPY_INSTALL}"
-    find . -type f \( -name "*.dylib" -o -name "*.so" -o -path "*/Contents/MacOS/*" \) -exec strip -x {} +
+    find . -type f \( -name "*.dylib" -o -name "*.so" -o -path "*/Contents/MacOS/*" \) \
+        -exec sh -c '
+            for f do
+                strip -x "$f" 2>/dev/null || {
+                    chmod u+w "$f" && strip -x "$f" 2>/dev/null || {
+                        echo "Error: strip failed on $f" 1>&2
+                        exit 1
+                    }
+                }
+            done
+        ' sh {} + || error_exit "strip failed"
 }
 
 cloudcompy_tarfile()
@@ -233,13 +249,13 @@ cloudcompy_test()
     cd ${PYTHONTESTENV}/lib/python3.${PYMINOR}/site-packages/cloudComPy/doc/PythonAPI_test && ctest
 }
 
-conda_buildenv && \
-python_buildenv &&\
-cloudcompy_setenv && \
-cloudcompy_configure && \
-cloudcompy_build && \
-cloudcompy_strip && \
-cloudcompy_tarfile && \
-cloudcompy_gen_wheel&& \
-cloudcompy_sign_wheel && \
-cloudcompy_test
+conda_buildenv || error_exit "conda_buildenv failed"
+python_buildenv || error_exit "python_buildenv failed"
+cloudcompy_setenv || error_exit "cloudcompy_setenv failed"
+cloudcompy_configure || error_exit "cloudcompy_configure failed"
+cloudcompy_build || error_exit "cloudcompy_build failed"
+cloudcompy_strip || error_exit "cloudcompy_strip failed"
+cloudcompy_tarfile || error_exit "cloudcompy_tarfile failed"
+cloudcompy_gen_wheel || error_exit "cloudcompy_gen_wheel failed"
+cloudcompy_sign_wheel || error_exit "cloudcompy_sign_wheel failed"
+cloudcompy_test || error_exit "cloudcompy_test failed"
