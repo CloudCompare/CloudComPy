@@ -4,12 +4,13 @@ Introduction
 ============================
 
 ------------------------------
-Installationith wheel files 
+Installation with wheel files 
 ------------------------------
 
 Prepare a Python virtual environment corresponding to your platform and Python version.
 For instance, on Linux or macOS, for Python 3.11, you can create a virtual environment as follows:
 ::
+
     /path/to/python3.11 -m venv venv311
     source venv311/bin/activate
     python3 -m pip install --upgrade pip
@@ -17,14 +18,12 @@ For instance, on Linux or macOS, for Python 3.11, you can create a virtual envir
 Just install the wheel file corresponding to your platform and Python version, and you are ready to use CloudComPy.
 For instance, on macOS with Python 3.11, you can install the wheel file as follows:
 ::
+
     pip install /path/to/cloudcompy-2.14.0-cp311-cp311-macosx_13_0_arm64.whl
 
 ----------------------------------
 installation with a legacy binary
 ----------------------------------
-
-Set the CloudComPy environment
-------------------------------
 
 Before importing CloudComPy, you need to configure and load the required environment, 
 mainly the PATH and PYTHONPATH used by the different executables, library and Python modules.
