@@ -92,6 +92,11 @@ def getDepLibs(packagePath="@CMAKE_INSTALL_PREFIX@/cloudComPy", QtPrefix="--- IG
     #  - identical contents (conda SONAMEs aliases, ex. openblas/lapack/cblas,
     #    librdb.so.2/2.6/2.6.5) are copied only once; the NEEDED entries pointing
     #    to the other names are redirected to the kept copy (patchelf).
+    #  - the kept copy may carry a SONAME different from its file name (ex.
+    #    conda libopenblas.so.0 has SONAME libopenblasp-r0-....so): the consumers
+    #    NEED the SONAME, auditwheel would not find it under the file name and
+    #    would graft a second copy from conda (with its whole dependency chain);
+    #    the SONAME is redirected to the kept file name as well.
     #  - the NEEDED entries are read with patchelf --print-needed: exact and
     #    independent of the readelf output format and locale (ex. French VMs).
     #    The previous readelf regex "[NEEDED]" (readelf prints "(NEEDED)", with
@@ -114,6 +119,15 @@ def getDepLibs(packagePath="@CMAKE_INSTALL_PREFIX@/cloudComPy", QtPrefix="--- IG
         except subprocess.CalledProcessError:
             return []      # not an ELF file: no NEEDED entry
         return [line for line in out.split() if line]
+
+    def getSoname(pf):
+        """
+        J4e: SONAME of an ELF via patchelf --print-soname (empty if none/not an ELF).
+        """
+        try:
+            return subprocess.check_output(["patchelf", "--print-soname", str(pf)]).decode().strip()
+        except subprocess.CalledProcessError:
+            return ""
 
     pkgAbs = os.path.abspath(packagePath)
     copied = {}         # md5 -> basename of the copy kept in the package
@@ -139,6 +153,15 @@ def getDepLibs(packagePath="@CMAKE_INSTALL_PREFIX@/cloudComPy", QtPrefix="--- IG
                 continue
             shutil.copy(orig, dest)
             copied[digest] = os.path.basename(orig)
+            # J4e: the kept copy may carry a SONAME different from its file name
+            # (ex. conda libopenblas.so.0 has SONAME libopenblasp-r0-....so):
+            # the consumers NEED the SONAME and auditwheel resolves by FILE name,
+            # so without this redirection it grafts a second copy from conda/lib
+            # (openblasp + libgfortran + libquadmath + libgcc_s chain, ~56 Mo).
+            soname = getSoname(dest)
+            if soname and soname != os.path.basename(dest):
+                replaceNeeded[soname] = os.path.basename(dest)
+                print(" J4e soname-redirect: " + soname + " -> " + os.path.basename(dest))
         subprocess.run(["patchelf", "--set-rpath", r"$ORIGIN", str(dest)])
 
     # --- J4e: redirect the NEEDED entries pointing to duplicated SONAMEs
