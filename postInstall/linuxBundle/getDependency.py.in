@@ -143,6 +143,32 @@ def getDepLibs(packagePath="@CMAKE_INSTALL_PREFIX@/cloudComPy", QtPrefix="--- IG
                     print(" J4e replace-needed: " + old + " -> " + new + " in " + pf)
                     subprocess.run(["patchelf", "--replace-needed", old, new, pf])
 
+    # --- J4e: SONAMEs provided only in a subdirectory of the package (plugins/CC...)
+    providedInSubdirs = {}
+    for root, dirs, files in os.walk(packagePath):
+        rel = os.path.relpath(root, packagePath)
+        if rel == ".":
+            continue
+        for f in files:
+            providedInSubdirs[f] = rel
+
+    # --- J4e: pyAPI modules at the package root that NEED a wrapped CC plugin
+    # (ex. _CSF.so -> libQCSF_PLUGIN.so, _PoissonRecon.so -> libQPOISSON_RECON_PLUGIN.so)
+    # must find it: add the subdirectory to their rpath, without copying the
+    # plugin at the package root.
+    for pathLibmain in pathlibs:
+        pfAbs = os.path.abspath(str(pathLibmain))
+        if os.path.dirname(pfAbs) != pkgAbs:
+            continue
+        with subprocess.Popen(["readelf", "-d", pfAbs], stdout=subprocess.PIPE) as proc:
+            data = proc.stdout.read().decode()
+        neededNames = re.findall(r"\[NEEDED\]\s+\[([^\]]+)\]", data)
+        extraDirs = sorted({"$ORIGIN/" + providedInSubdirs[n] for n in neededNames if n in providedInSubdirs})
+        if extraDirs:
+            cur = subprocess.run(["patchelf", "--print-rpath", pfAbs], capture_output=True, text=True).stdout.strip()
+            subprocess.run(["patchelf", "--set-rpath", (cur + ":" if cur else "") + ":".join(extraDirs), pfAbs])
+            print(" J4e rpath += " + ",".join(extraDirs) + " for " + os.path.basename(pfAbs))
+
     # --- fix rpath of Qt plugins
     for libQt in libsQtPlugins:
         subprocess.run(["patchelf", "--set-rpath", r"$ORIGIN/../..:$ORIGIN", str(libQt)])
