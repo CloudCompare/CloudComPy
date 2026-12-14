@@ -209,8 +209,9 @@ PYEOF
             -exec sh -c '
                 lib="$1"; shift
                 for f in "$@"; do
-                    readelf -d "$f" 2>/dev/null | grep -q "$lib" && \
-                        patchelf --replace-needed "$lib" "$lib.ccp" "$f" && echo "    patched: $f"
+                    readelf -d "$f" 2>/dev/null | grep -q "$lib" || continue
+                    patchelf --replace-needed "$lib" "$lib.ccp" "$f" || exit 1
+                    echo "    patched: $f"
                 done
             ' sh "$lib" {} +
     done
