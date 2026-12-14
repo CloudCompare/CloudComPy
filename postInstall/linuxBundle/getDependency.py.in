@@ -1,0 +1,165 @@
+#!/usr/bin/env python3
+
+import argparse
+import hashlib
+import os
+import re
+import shutil
+import subprocess
+import sys
+
+def getDepLibs(packagePath="@CMAKE_INSTALL_PREFIX@/cloudComPy", QtPrefix="--- IGNORE ---"):
+    """
+    Linux only!
+    Find all the libraries (*.so*) used by cloudComPy, CloudCompare, ccViewer, to be added to the bundle.
+    The system libraries (in /usr and /lib) are not taken into account.
+    Also fix the RPATH of each library to look in the same directory (with $ORIGIN).
+    The steps are:
+    0) check that QtPrefix is valid and copy the Qt plugins
+    1) look for all the executables and libraries in the package
+    2) for each of them, use ldd to find the dependencies
+    3) copy the dependencies in the package directory, without duplication:
+       - files already in the package are not copied again at the package root (J4e bug fix)
+       - identical contents (conda SONAMEs aliases, ex. openblas/lapack/cblas) are copied once
+    4) fix the RPATH of each library to look in the same directory (with $ORIGIN)
+    5) redirect the NEEDED entries pointing to duplicated SONAMEs to the kept copy
+    6) also look for Qt plugins dependencies in the Qt plugins directory
+    7) copy the Qt plugins dependencies in the package directory
+    8) fix the RPATH of each Qt plugin to look in the same directory (with $ORIGIN)
+    9) done
+    """
+    print("+++++++++++++++++++++++++++++++++++++++++++++++++++++")
+    print(os.environ)
+    print("+++++++++++++++++++++++++++++++++++++++++++++++++++++")
+    
+    # --- copy the Qt plugins path
+    qtPluginsPath = os.path.join(QtPrefix, "plugins")
+    print("Qt plugins path: ", qtPluginsPath)
+    if not os.path.exists(qtPluginsPath):
+        print(" ************************ Error: Qt plugins path does not exist: ", qtPluginsPath)
+        sys.exit(1) 
+    shutil.copytree(qtPluginsPath, os.path.join(packagePath, "plugins"), dirs_exist_ok=True)
+    # --- list the Qt plugins libraries
+    libsQtPlugins = []
+    for root, dirs, files in os.walk(os.path.join(packagePath, "plugins")): 
+        for f in files:
+            pf = os.path.join(root,f)
+            ext = os.path.splitext(pf)[1]
+            if ext == ('.so'):
+                libsQtPlugins.append(pf)  
+
+    # --- CloudCompare and ccViewer executables are always analysed
+    pathlibs = [os.path.join(packagePath, "CloudCompare"), os.path.join(packagePath, "ccViewer")]
+
+    # --- get all the *.so from the package, to look for dependencies
+    for root, dirs, files in os.walk(packagePath):
+        for f in files:
+            pf = os.path.join(root,f)
+            ext = os.path.splitext(pf)[1]
+            if ext == ('.so'):
+                pathlibs.append(pf)
+
+    # --- the dependency libraries will be added a set to avoid duplicates
+    libs = set()
+
+    # --- extra libs set mannually added (not found by ldd, but needed for the plugins to work)
+    buildpypi = "@BUILD_PYPI@"
+    if (buildpypi == "TRUE"):
+        libs.add("@CONDA_PATH@/lib/libcblas.so.3")
+    else:
+        libs.add("@CONDA_PATH@/lib/libcblas.so.3")
+   
+    # --- for each library or executable in the package, find all dependencies
+    for pathLibmain in pathlibs:
+        libs.add(str(pathLibmain))
+        with subprocess.Popen(["ldd", str(pathLibmain)], stdout=subprocess.PIPE) as proc:
+            lines = proc.stdout.readlines()
+            for line in lines:
+                res = line.decode()
+                vals = res.split()
+                if len(vals) > 3:
+                    f = vals[2]
+                    if f == 'not' and vals[3] == 'found':
+                        print("Warning: library not found for ", vals[0])
+                        print("for executable/library: ", pathLibmain)
+                    elif not (f.startswith('/lib') or f.startswith('/usr')):
+                        libs.add(f)
+
+    # --- copy the dependencies and fix RPATH (look in the same directory)
+    # J4e: bug fix and deduplication:
+    #  - a file already present in the package (plugins/CC, Qt plugins) was copied
+    #    again at the package root, with a different rpath: now the rpath is fixed
+    #    in place, without copy.
+    #  - identical contents (conda SONAMEs aliases, ex. openblas/lapack/cblas,
+    #    librdb.so.2/2.6/2.6.5) are copied only once; the NEEDED entries pointing
+    #    to the other names are redirected to the kept copy (patchelf).
+    def md5file(path):
+        h = hashlib.md5()
+        with open(path, "rb") as f:
+            for chunk in iter(lambda: f.read(1024 * 1024), b""):
+                h.update(chunk)
+        return h.hexdigest()
+
+    pkgAbs = os.path.abspath(packagePath)
+    copied = {}         # md5 -> basename of the copy kept in the package
+    replaceNeeded = {}  # duplicated basename -> basename of the kept copy
+    for orig in libs:
+        dest = os.path.join(packagePath, os.path.basename(orig))
+        print(dest)
+        if orig != dest:
+            if not os.path.isfile(orig):
+                print(" ************** Warning: dependency library does not exist: ", orig)
+                continue
+            origAbs = os.path.abspath(orig)
+            if os.path.commonpath([origAbs, pkgAbs]) == pkgAbs:
+                # J4e: already in the package: fix the rpath in place,
+                # relative to the package root, without copy.
+                depth = os.path.relpath(origAbs, pkgAbs).count(os.sep)
+                subprocess.run(["patchelf", "--set-rpath", "$ORIGIN" + "/.." * depth + ":$ORIGIN", origAbs])
+                continue
+            digest = md5file(orig)
+            if digest in copied:
+                replaceNeeded[os.path.basename(orig)] = copied[digest]
+                print(" J4e dedup: " + os.path.basename(orig) + " -> " + copied[digest])
+                continue
+            shutil.copy(orig, dest)
+            copied[digest] = os.path.basename(orig)
+        subprocess.run(["patchelf", "--set-rpath", r"$ORIGIN", str(dest)])
+
+    # --- J4e: redirect the NEEDED entries pointing to duplicated SONAMEs
+    if replaceNeeded:
+        elfFiles = []
+        for root, dirs, files in os.walk(packagePath):
+            for f in files:
+                pf = os.path.join(root, f)
+                if os.path.splitext(pf)[1] == ('.so') or f in ('CloudCompare', 'ccViewer'):
+                    elfFiles.append(pf)
+        for pf in elfFiles:
+            with subprocess.Popen(["readelf", "-d", pf], stdout=subprocess.PIPE) as proc:
+                data = proc.stdout.read().decode()
+            neededNames = re.findall(r"\[NEEDED\]\s+\[([^\]]+)\]", data)
+            for old, new in replaceNeeded.items():
+                if old in neededNames:
+                    print(" J4e replace-needed: " + old + " -> " + new + " in " + pf)
+                    subprocess.run(["patchelf", "--replace-needed", old, new, pf])
+
+    # --- fix rpath of Qt plugins
+    for libQt in libsQtPlugins:
+        subprocess.run(["patchelf", "--set-rpath", r"$ORIGIN/../..:$ORIGIN", str(libQt)])
+
+if __name__ == "__main__":
+    # CLI parser
+    print("CloudComPy - get dependencies for Linux bundle")
+    parser = argparse.ArgumentParser("cloudComPyBundle")
+    parser.add_argument(
+        "install_path",
+        help="Path where cloudComPy is installed (CMake install dir)"
+    )
+    parser.add_argument(
+        "QT_PREFIX",
+        help="Qt prefix Path where Qt plugins are located (where is plugins directory)"
+    )
+    arguments = parser.parse_args()
+    print("install_path: ", arguments.install_path)
+    print("QT_PREFIX: ", arguments.QT_PREFIX)
+    getDepLibs(arguments.install_path, arguments.QT_PREFIX) 
