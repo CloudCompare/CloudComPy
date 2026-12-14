@@ -10,7 +10,7 @@ pyfullvers=("3.11.15" "3.12.13" "3.13.14" "3.14.6"  "3.15.2")
 export genbase="${HOME}/projets/CloudComPy"
 export CONDA_ROOT=${HOME}/miniconda3                                    # root directory of conda installation
 export REPO_DIR=${genbase}/CloudComPy
-export CLOUDCOMPY_VERSION="2.13.90"
+export CLOUDCOMPY_VERSION="2.14.0"
 
 # J4e: fail fast with an explicit message instead of continuing (the loop used
 # to ignore failures and exit 0): any failing command aborts the script and

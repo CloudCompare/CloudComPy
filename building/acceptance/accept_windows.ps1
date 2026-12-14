@@ -5,7 +5,7 @@ Sequence encodee (lecon j4d-17) : venv vierge, deps Python, environnement legacy
 import cloudComPy + rapport des plugins, suite ctest, verdict PASS/FAIL et log date.
 
 Usage :
-  .\building\acceptance\accept_windows.ps1 -Mode wheel  -Path dist\cloudcompy-2.13.90-cp312-cp312-win_amd64.whl
+  .\building\acceptance\accept_windows.ps1 -Mode wheel  -Path dist\cloudcompy-2.14.0-cp312-cp312-win_amd64.whl
   .\building\acceptance\accept_windows.ps1 -Mode legacy -Path C:\...\CloudComPy312\cloudComPy
 
   -Mode        : wheel ou legacy

@@ -44,7 +44,7 @@ $Library = Join-Path $CondaRoot "Library"
 $ROOT = Split-Path -Parent $PSScriptRoot
 $BUILD = Join-Path $ROOT "build-ci"
 $INSTALL = Join-Path $ROOT "install-ci"
-$CloudCompareVersion = "2.14.beta"
+$CloudCompareVersion = "2.14.0"
 
 Write-Host "# --- J1b build leger CloudComPy (CI Windows, etage : $Stage) ---"
 Write-Host "sources : $ROOT"

@@ -24,8 +24,8 @@ export LIBIGL_REP=${HOME}/projets/CloudComPy/libigl                             
 export OPENCASCADE_REP=${CONDA_PATH}                                                   # directory of OpenCascade (remove the plugin in cmake options if not needed)
 # export PCLLIB_REP=${HOME}/projets/CloudComPy/pcl/install                               # patch on pcl lib (issue #100): libpcl_common.so
 export NBTHREADS=10                                                                    # number of threads for parallel make
-export CLOUDCOMPARE_VERSION="2.14.beta"                                                # CloudCompare version for documentation sed for doc)
-export CLOUDCOMPY_VERSION="2.13.90"                                                    # CloudComPy version for documentation sed for doc)
+export CLOUDCOMPARE_VERSION="2.14.0"                                                # CloudCompare version for documentation sed for doc)
+export CLOUDCOMPY_VERSION="2.14.0"                                                    # CloudComPy version for documentation sed for doc)
 export WHEELHOUSE_REPO=${HOME}/projets/CloudComPy/Wheelhouse
 
 . ${CONDA_ROOT}/etc/profile.d/conda.sh                                                 # required to have access to conda commands in a shell script

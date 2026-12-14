@@ -31,7 +31,7 @@
 #  - smoke test etendu (j4c-01) puis suite ctest sur l arbre installe (j4c-03)
 #
 # Variables d'environnement (optionnelles):
-#  CLOUDCOMPARE_VERSION : version CloudCompare pour la doc, defaut "2.14.beta"
+#  CLOUDCOMPARE_VERSION : version CloudCompare pour la doc, defaut "2.14.0"
 #  CONDA_ENV_NAME       : nom de l'environnement Conda, defaut "CloudComPy312"
 #  CLOUDCOMPY_CI_ASAN   : "1" = build et run sous AddressSanitizer (diagnostic
 #                        j4c-05, segfault test035 Windows : le heap glibc
@@ -54,7 +54,7 @@
 
 set -e
 
-CLOUDCOMPARE_VERSION="${CLOUDCOMPARE_VERSION:-2.14.beta}"
+CLOUDCOMPARE_VERSION="${CLOUDCOMPARE_VERSION:-2.14.0}"
 CONDA_ENV_NAME="${CONDA_ENV_NAME:-CloudComPy312}"
 PYMINOR="${PYMINOR:-12}"
 CLOUDCOMPY_CI_ASAN="${CLOUDCOMPY_CI_ASAN:-0}"

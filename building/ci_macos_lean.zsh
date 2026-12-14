@@ -45,8 +45,8 @@ trap 'echo "### script echoue ligne ${LINENO} (rc=${?})"
 # (trap ERR : rend non muet tout exit implicite sous set -e)' ERR
 
 PYMINOR="12"
-CLOUDCOMPARE_VERSION="2.14.beta"
-CLOUDCOMPY_VERSION="2.13.90"
+CLOUDCOMPARE_VERSION="2.14.0"
+CLOUDCOMPY_VERSION="2.14.0"
 STAGE="${1:-all}"
 case "${STAGE}" in
     build|smoke|tests|all) ;;

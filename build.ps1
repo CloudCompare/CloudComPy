@@ -35,7 +35,7 @@ $corkDir = "$WorkRoot/cork"
 $libiglDir = "$WorkRoot/libigl/libigl"
 $fbxSdk = "C:/Program Files/Autodesk/FBX/FBX SDK/2020.3.9"
 $PythonVenv = "$WorkRoot/venv3${PyMinor}doc"
-$CloudCompareVersion = "2.14.beta"
+$CloudCompareVersion = "2.14.0"
 
 # --- LOGGING & TIMING ---------------------------------------------------------
 

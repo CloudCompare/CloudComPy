@@ -58,7 +58,7 @@ export CORK_REP=${HOME}/projets/CloudComPy/cork                                 
 export FBXSDK_REP=${HOME}/projets/CloudComPy/fbxSdk                                            # directory of fbx sdk (remove the plugin in cmake options if not needed)
 export LIBIGL_REP=${HOME}/projets/CloudComPy/libigl                                            # directory of libigl (remove the plugin in cmake options if not needed)
 export OPENCASCADE_REP=${CONDA_PATH}                                                          # directory of OpenCascade (remove the plugin Step in cmake options if not needed)
-export CLOUDCOMPARE_VERSION="2.14.beta"                                                       # CloudCompare version for documentation sed for doc)
+export CLOUDCOMPARE_VERSION="2.14.0"                                                       # CloudCompare version for documentation sed for doc)
 export NBTHREADS="$(grep -c processor /proc/cpuinfo)"                                          # number of threads for parallel make
 
 . ${CONDA_ROOT}/etc/profile.d/conda.sh                                                        # required to have access to conda commands in a shell script

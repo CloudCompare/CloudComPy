@@ -4,7 +4,7 @@ build-backend = "scikit_build_core.build"
 
 [project]
 name = "cloudComPy"
-version = "2.13.90"
+version = "2.14.0"
 dependencies = ["numpy", "scipy", "requests", "psutil", "matplotlib", "numpy-quaternion", "cmake"]
 license = "GPL-3.0-or-later"
 license-files = ["License.txt"]
@@ -40,7 +40,7 @@ cmake.args = ["--preset=wheel-linux"]
 [tool.scikit-build.cmake.define]
 Boost_DIR = {env="Boost_DIR", default="Boost_DIR_not_set"}
 CGAL_DIR = {env="CGAL_DIR", default="CGAL_DIR_not_set"}
-CLOUDCOMPARE_VERSION = "2.14.beta"
+CLOUDCOMPARE_VERSION = "2.14.0"
 CMAKE_C_COMPILER = {env="CMAKE_C_COMPILER", default="CMAKE_C_COMPILER_not_set"}
 CMAKE_CXX_COMPILER = {env="CMAKE_CXX_COMPILER", default="CMAKE_CXX_COMPILER_not_set"}
 CMAKE_PREFIX_PATH = {env="CMAKE_PREFIX_PATH", default="CMAKE_PREFIX_PATH_not_set"}
