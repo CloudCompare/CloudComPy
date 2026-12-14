@@ -3,7 +3,6 @@
 import argparse
 import hashlib
 import os
-import re
 import shutil
 import subprocess
 import sys
@@ -68,7 +67,7 @@ def getDepLibs(packagePath="@CMAKE_INSTALL_PREFIX@/cloudComPy", QtPrefix="--- IG
         libs.add("@CONDA_PATH@/lib/libcblas.so.3")
     else:
         libs.add("@CONDA_PATH@/lib/libcblas.so.3")
-   
+    
     # --- for each library or executable in the package, find all dependencies
     for pathLibmain in pathlibs:
         libs.add(str(pathLibmain))
@@ -93,12 +92,28 @@ def getDepLibs(packagePath="@CMAKE_INSTALL_PREFIX@/cloudComPy", QtPrefix="--- IG
     #  - identical contents (conda SONAMEs aliases, ex. openblas/lapack/cblas,
     #    librdb.so.2/2.6/2.6.5) are copied only once; the NEEDED entries pointing
     #    to the other names are redirected to the kept copy (patchelf).
+    #  - the NEEDED entries are read with patchelf --print-needed: exact and
+    #    independent of the readelf output format and locale (ex. French VMs).
+    #    The previous readelf regex "[NEEDED]" (readelf prints "(NEEDED)", with
+    #    parentheses) matched nothing, silently disabling both the dedup
+    #    redirection and the rpath pass (J4e FBX bug).
     def md5file(path):
         h = hashlib.md5()
         with open(path, "rb") as f:
             for chunk in iter(lambda: f.read(1024 * 1024), b""):
                 h.update(chunk)
         return h.hexdigest()
+
+    def getNeeded(pf):
+        """
+        J4e: NEEDED entries of an ELF, via patchelf --print-needed (one name per
+        line): independent of the readelf output format and locale, and exact.
+        """
+        try:
+            out = subprocess.check_output(["patchelf", "--print-needed", str(pf)]).decode()
+        except subprocess.CalledProcessError:
+            return []      # not an ELF file: no NEEDED entry
+        return [line for line in out.split() if line]
 
     pkgAbs = os.path.abspath(packagePath)
     copied = {}         # md5 -> basename of the copy kept in the package
@@ -135,9 +150,7 @@ def getDepLibs(packagePath="@CMAKE_INSTALL_PREFIX@/cloudComPy", QtPrefix="--- IG
                 if os.path.splitext(pf)[1] == ('.so') or f in ('CloudCompare', 'ccViewer'):
                     elfFiles.append(pf)
         for pf in elfFiles:
-            with subprocess.Popen(["readelf", "-d", pf], stdout=subprocess.PIPE) as proc:
-                data = proc.stdout.read().decode()
-            neededNames = re.findall(r"\[NEEDED\]\s+\[([^\]]+)\]", data)
+            neededNames = getNeeded(pf)
             for old, new in replaceNeeded.items():
                 if old in neededNames:
                     print(" J4e replace-needed: " + old + " -> " + new + " in " + pf)
@@ -153,16 +166,14 @@ def getDepLibs(packagePath="@CMAKE_INSTALL_PREFIX@/cloudComPy", QtPrefix="--- IG
             providedInSubdirs[f] = rel
 
     # --- J4e: pyAPI modules at the package root that NEED a wrapped CC plugin
-    # (ex. _CSF.so -> libQCSF_PLUGIN.so, _PoissonRecon.so -> libQPOISSON_RECON_PLUGIN.so)
-    # must find it: add the subdirectory to their rpath, without copying the
-    # plugin at the package root.
+    # (ex. _CSF.so -> libQCSF_PLUGIN.so, _cloudComPy.so -> libQFBX_IO_PLUGIN.so
+    # and the other IO plugins) must find it: add the subdirectory to their
+    # rpath, without copying the plugin at the package root.
     for pathLibmain in pathlibs:
         pfAbs = os.path.abspath(str(pathLibmain))
         if os.path.dirname(pfAbs) != pkgAbs:
             continue
-        with subprocess.Popen(["readelf", "-d", pfAbs], stdout=subprocess.PIPE) as proc:
-            data = proc.stdout.read().decode()
-        neededNames = re.findall(r"\[NEEDED\]\s+\[([^\]]+)\]", data)
+        neededNames = getNeeded(pfAbs)
         extraDirs = sorted({"$ORIGIN/" + providedInSubdirs[n] for n in neededNames if n in providedInSubdirs})
         if extraDirs:
             cur = subprocess.run(["patchelf", "--print-rpath", pfAbs], capture_output=True, text=True).stdout.strip()
