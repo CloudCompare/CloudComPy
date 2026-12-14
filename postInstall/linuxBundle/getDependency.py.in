@@ -129,6 +129,16 @@ def getDepLibs(packagePath="@CMAKE_INSTALL_PREFIX@/cloudComPy", QtPrefix="--- IG
         except subprocess.CalledProcessError:
             return ""
 
+    def isElfName(f):
+        """
+        J4e: os.path.splitext("librdb.so.2") gives ".2", NOT ".so": versioned
+        library names (librdb.so.2.6, libopenblas.so.0, libstdc++.so.6...) are
+        invisible to a splitext(ext == ".so") filter. The first version of the
+        root-alias pass and of the replace-needed file walk used that filter
+        and never matched any versioned library.
+        """
+        return ".so" in f or f in ('CloudCompare', 'ccViewer')
+
     pkgAbs = os.path.abspath(packagePath)
     copied = {}         # md5 -> basename of the copy kept in the package
     replaceNeeded = {}  # duplicated basename -> basename of the kept copy
@@ -170,7 +180,7 @@ def getDepLibs(packagePath="@CMAKE_INSTALL_PREFIX@/cloudComPy", QtPrefix="--- IG
         for root, dirs, files in os.walk(packagePath):
             for f in files:
                 pf = os.path.join(root, f)
-                if os.path.splitext(pf)[1] == ('.so') or f in ('CloudCompare', 'ccViewer'):
+                if isElfName(f):
                     elfFiles.append(pf)
         for pf in elfFiles:
             neededNames = getNeeded(pf)
@@ -191,9 +201,9 @@ def getDepLibs(packagePath="@CMAKE_INSTALL_PREFIX@/cloudComPy", QtPrefix="--- IG
     for root, dirs, files in os.walk(packagePath):
         for f in files:
             pf = os.path.join(root, f)
-            if os.path.splitext(pf)[1] == ('.so') or f in ('CloudCompare', 'ccViewer'):
+            if isElfName(f):
                 neededAll.update(getNeeded(pf))
-    rootFiles = [f for f in os.listdir(packagePath) if os.path.splitext(f)[1] == ('.so')]
+    rootFiles = [f for f in os.listdir(packagePath) if ".so" in f]
     for f in rootFiles:
         if f in neededAll:
             continue
