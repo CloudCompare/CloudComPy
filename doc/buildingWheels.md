@@ -3,7 +3,7 @@
 The various scripts and configuration files used for compilation are located in the CloudComPy source code, primarily in the “building” directory or at the root level.
 
 CloudCompare and its plugins depend on numerous prerequisite libraries (Qt6 and many others). We use a Conda environment to provide these libraries.
-Each Conda environment (one for each operating system/Python version combination) is defined in a .yml file (CloudComPy3xxQt6_os.yml, where xx corresponds to the minor Python version, ranging from 10 to 15, and os refers to one of the following operating systems: macOS, Ubuntu, or Windows).
+Each Conda environment (one for each operating system/Python version combination) is defined in a .yml file (CloudComPy3xxQt6_os.yml, where xx corresponds to the minor Python version, ranging from 11 to 15, and os refers to one of the following operating systems: macOS, Ubuntu, or Windows).
 
 We also need a Python venv environment for the post-installation process: generating documentation, building and repairing the wheel file.
 
@@ -13,7 +13,7 @@ The various Conda environments are created using the genCondaEnvs_Windows.ps1 sc
 
 A PowerShell 7 script is used to configure, compile, install, build the wheel file, and test the software for a minor version of Python.
 
-At the PowerShell 7 prompt (replace “xx” with the Python minor version between 11 and 14):
+At the PowerShell 7 prompt (replace “xx” with the Python minor version between 11 and 15):
 
 cd CloudComPy/building
 conda activate CloudComPy3xx
@@ -31,5 +31,5 @@ The allWheels_U2004.sh script is responsible for managing all wheel packages on 
 
 The various Conda environments are created using the genCondaEnvs_macOS.sh script.
 
-The genCloudComPy_Conda3xx_macos.zsh script takes an argument (from 0 to 3, corresponding to Python versions 3.11 through 3.14) and generates a wheel file. It handles all the steps, including signing and notarization.
+The genCloudComPy_Conda3xx_macos.zsh script takes an argument (from 0 to 3, corresponding to Python versions 3.11 through 3.15) and generates a wheel file. It handles all the steps, including signing and notarization.
 
