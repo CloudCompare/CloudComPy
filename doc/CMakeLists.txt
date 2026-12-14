@@ -22,7 +22,6 @@
 set( USE_DOCS
     buildingWheels.md
     BuildLinuxConda.md
-    BuildLinuxDocker.md
     BuildLinuxCondaDocker.md
     BuildUbuntuNative.md
     BuildWindowsConda.md
