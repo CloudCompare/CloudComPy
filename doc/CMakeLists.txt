@@ -20,7 +20,7 @@
 ##########################################################################
 
 set( USE_DOCS
-    builingWheels.md
+    buildingWheels.md
     BuildLinuxConda.md
     BuildLinuxDocker.md
     BuildLinuxCondaDocker.md
