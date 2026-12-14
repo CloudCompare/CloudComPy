@@ -179,6 +179,29 @@ def getDepLibs(packagePath="@CMAKE_INSTALL_PREFIX@/cloudComPy", QtPrefix="--- IG
                     print(" J4e replace-needed: " + old + " -> " + new + " in " + pf)
                     subprocess.run(["patchelf", "--replace-needed", old, new, pf])
 
+    # --- J4e: remove the alias files at the package root that nothing needs.
+    # The install tree may ship several file names for the same library, all
+    # carrying the same SONAME (ex. the RDB SDK: librdb.so, librdb.so.2,
+    # librdb.so.2.6, librdb.so.2.6.5 all have SONAME librdb.so.2, and the only
+    # NEEDED name is librdb.so.2): the loader resolves by NEEDED name, so every
+    # file whose basename is not a NEEDED name of any ELF of the package, while
+    # the package root provides the file named after their SONAME, is dead
+    # weight (3 x 16.8 Mo for rdb).
+    neededAll = set()
+    for root, dirs, files in os.walk(packagePath):
+        for f in files:
+            pf = os.path.join(root, f)
+            if os.path.splitext(pf)[1] == ('.so') or f in ('CloudCompare', 'ccViewer'):
+                neededAll.update(getNeeded(pf))
+    rootFiles = [f for f in os.listdir(packagePath) if os.path.splitext(f)[1] == ('.so')]
+    for f in rootFiles:
+        if f in neededAll:
+            continue
+        soname = getSoname(os.path.join(packagePath, f))
+        if soname and soname != f and soname in rootFiles and soname in neededAll:
+            os.remove(os.path.join(packagePath, f))
+            print(" J4e root-alias removed: " + f + " (SONAME " + soname + " provided by " + soname + ")")
+
     # --- J4e: SONAMEs provided only in a subdirectory of the package (plugins/CC...)
     providedInSubdirs = {}
     for root, dirs, files in os.walk(packagePath):
