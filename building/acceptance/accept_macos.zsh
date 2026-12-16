@@ -11,7 +11,8 @@
 #   - mineur  : version mineure de Python, 12 par defaut
 #   - noviewer: exclut PYCC_test051|PYCC_test057 (mode sans ecran, comme la CI)
 #
-# Prerequis : python3.<mineur> et ctest sur le PATH.
+# Prerequis : python3.<mineur> sur le PATH, sinon repli sur ~/projets/CloudComPy/install
+# (Pythons python.org ranges par 3.<mineur>.<patch>) ; ctest sur le PATH.
 # Verifications manuelles hors script : GUI, doc (cc.launchDoc), dialogues parasites.
 
 set -eu
@@ -22,8 +23,16 @@ ARTIFACT="${2:?chemin du livrable manquant}"
 PYMINOR="${3:-12}"
 EXTRA="${4:-}"
 
-PY="python3.${PYMINOR}"
-command -v "$PY" >/dev/null 2>&1 || { echo "python3.${PYMINOR} introuvable sur le PATH" >&2; exit 1; }
+# resolution de l interpreteur : PATH d abord, sinon installs python.org
+# rangees dans ~/projets/CloudComPy/install/3.<mineur>.<patch> (hors PATH) ;
+# glob (Nn) = vide si aucune, tri numerique des patchs → le dernier gagne
+PY="$(command -v "python3.${PYMINOR}" || true)"
+if [ -z "$PY" ]; then
+    for _d in "$HOME"/projets/CloudComPy/install/3."${PYMINOR}".*(Nn); do
+        if [ -x "$_d/bin/python3.${PYMINOR}" ]; then PY="$_d/bin/python3.${PYMINOR}"; fi
+    done
+fi
+[ -n "$PY" ] || { echo "python3.${PYMINOR} introuvable (PATH ni ~/projets/CloudComPy/install)" >&2; exit 1; }
 command -v ctest >/dev/null 2>&1 || { echo "ctest introuvable sur le PATH (CMake requis)" >&2; exit 1; }
 
 WORK="$(pwd)/accept_work"
