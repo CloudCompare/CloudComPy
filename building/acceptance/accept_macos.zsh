@@ -93,8 +93,20 @@ for name in ("isPluginPCL", "isPluginDraco", "isPluginFbx", "isPluginHoughNormal
         print("  {0} : {1}".format(name, f()))
 '
 
+# set +e : avec set -e + pipefail, un python tue par signal (abort macOS,
+# kill CODESIGNING...) tue le script en silence, sans verdict ni message
+# (un shell non interactif ne rapporte pas les morts par signal) ;
+# capturer pipestatus et consigner l echec dans un log FAIL :
+# code > 128 = tue par signal, voir ~/Library/Logs/DiagnosticReports
+set +e
 "$VENV_PY" -c "$PLUGIN_CODE" 2>&1 | tee -a "$LOG"
-if [ "${pipestatus[1]}" -ne 0 ]; then log "import cloudComPy en echec"; exit 1; fi
+CODE_IMPORT="${pipestatus[1]}"
+set -e
+if [ "$CODE_IMPORT" -ne 0 ]; then
+    log "import cloudComPy en echec (code $CODE_IMPORT)"
+    mv "$LOG" "$LOGDIR/${STAMP}_FAIL_accept_macos_${MODE}_${PYMINOR}.log"
+    exit 1
+fi
 
 # NB : l import de cloudComPy peut imprimer des diagnostics sur stdout ;
 # la derniere ligne de stdout est notre chemin.
@@ -103,6 +115,9 @@ TESTDIR="$("$VENV_PY" -c 'import os, cloudComPy; print(os.path.join(os.path.dirn
 log "suite de tests dans : $TESTDIR"
 
 cd "$TESTDIR"
+# set +e autour de ctest : un echec de la suite (ou un python tue par signal)
+# ne doit pas tuer le script avant l ecriture du verdict FAIL
+set +e
 if [ "$EXTRA" = "noviewer" ]; then
     log "ctest (viewer exclu)"
     ctest -E "PYCC_test051|PYCC_test057" --output-on-failure 2>&1 | tee -a "$LOG"
@@ -111,6 +126,7 @@ else
     ctest --output-on-failure 2>&1 | tee -a "$LOG"
 fi
 CODE="${pipestatus[1]}"
+set -e
 
 # verdict (log renomme : date_OK_accept_<os>_<mode>_<mineur>.log)
 STATUS="FAIL"

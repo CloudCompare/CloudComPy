@@ -178,6 +178,23 @@ cloudcompy_strip()
         ' sh {} + || error_exit "strip failed"
 }
 
+cloudcompy_sign_install()
+{
+    echo "# --- sign the CloudComPy install tree (before the legacy tarfile) ---"
+    # J4e: strip -x modifies the binaries and invalidates their embedded
+    # signatures. The legacy tarfile is generated from the install tree
+    # BEFORE the wheel signing step: without a re-signature here, the tar
+    # ships binaries with invalid signatures and arm64 macOS kills the
+    # first dlopen at import time (EXC_BAD_ACCESS, CODESIGNING,
+    # "Invalid Page", silent death of the acceptance script).
+    # Re-signing here with the same tool and identity as the wheel
+    # (signatureCloudCompare.py) keeps the tar binaries in the same state
+    # as the wheel binaries: same CDHash, de facto notarization of the
+    # legacy tar via the wheel submission (j4d-30/31).
+    [ -n "${CC_BUNDLE_SIGN:-}" ] || error_exit "CC_BUNDLE_SIGN undefined (required to sign the legacy install tree)"
+    python3 ${CLOUDCOMPY_SRC}/CloudCompare/Scripts/mac/bundle/signatureCloudCompare.py ${CLOUDCOMPY_INSTALL}/cloudComPy
+}
+
 cloudcompy_tarfile()
 {
     echo "# --- generate CloudComPy binaries tarfile ---"
@@ -255,6 +272,7 @@ cloudcompy_setenv || error_exit "cloudcompy_setenv failed"
 cloudcompy_configure || error_exit "cloudcompy_configure failed"
 cloudcompy_build || error_exit "cloudcompy_build failed"
 cloudcompy_strip || error_exit "cloudcompy_strip failed"
+cloudcompy_sign_install || error_exit "cloudcompy_sign_install failed"
 cloudcompy_tarfile || error_exit "cloudcompy_tarfile failed"
 cloudcompy_gen_wheel || error_exit "cloudcompy_gen_wheel failed"
 cloudcompy_sign_wheel || error_exit "cloudcompy_sign_wheel failed"
