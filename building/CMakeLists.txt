@@ -19,21 +19,48 @@
 #                                                                        #
 ##########################################################################
 
+# --- PYMINOR derivation (audit J2a, section 8.3):
+# PYMINOR feeds only the conda-list filenames below; it is derived from
+# PYTHON_PREFERED_VERSION so scripts and presets no longer need to define
+# both. If a caller still passes PYMINOR, a divergence with
+# PYTHON_PREFERED_VERSION is a configuration error (J1b lesson ebbd785).
+if ( DEFINED PYMINOR AND NOT "${PYMINOR}" STREQUAL "" )
+    string( REGEX REPLACE "^3\\." "" _PYMINOR_DERIVED "${PYTHON_PREFERED_VERSION}" )
+    if ( NOT "${PYMINOR}" STREQUAL "${_PYMINOR_DERIVED}" )
+        message( WARNING
+            "PYMINOR (${PYMINOR}) is inconsistent with PYTHON_PREFERED_VERSION "
+            "(${PYTHON_PREFERED_VERSION}); using PYMINOR for the conda-list filenames "
+            "(see audit J2a, section 8.3)")
+    endif()
+    unset( _PYMINOR_DERIVED )
+else()
+    string( REGEX REPLACE "^3\\." "" PYMINOR "${PYTHON_PREFERED_VERSION}" )
+endif()
+
+# J3a: unified conda-list reference naming on all platforms,
+# conda-list_${CONDA_LIST_PREFIX}_3${PYMINOR}. The prefix is the label of the
+# build host family: the Linux build scripts auto-detect it from /etc/os-release
+# (e.g. Ubuntu26.04, or Debian13 in the docker container) and pass it via
+# -DCONDA_LIST_PREFIX; Windows and macOS keep the historical fixed labels.
+# The Windows "conda3" infix is removed (harmonization).
+if ( NOT DEFINED CONDA_LIST_PREFIX )
+    if ( WIN32 )
+        set( CONDA_LIST_PREFIX "Windows11" )
+    elseif ( APPLE )
+        set( CONDA_LIST_PREFIX "macOS" )
+    else()
+        set( CONDA_LIST_PREFIX "Ubuntu20.04" )
+    endif()
+endif()
 if(WIN32)
         set( BUILDING_DOCS
-            conda-list_Windows11_conda3${PYMINOR}
+            conda-list_${CONDA_LIST_PREFIX}_3${PYMINOR}
             cpy312.yml
             )
 elseif (USE_CONDA_PACKAGES)
-    if(APPLE)
-        set( BUILDING_DOCS
-            conda-list_macOS_3${PYMINOR}
-            )
-    else()
-        set( BUILDING_DOCS
-            conda-list_Ubuntu20.04_3${PYMINOR}
-            )
-    endif()
+    set( BUILDING_DOCS
+        conda-list_${CONDA_LIST_PREFIX}_3${PYMINOR}
+        )
 endif()
 
 if ( LINUX )

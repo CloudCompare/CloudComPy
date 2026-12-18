@@ -40,6 +40,9 @@ mesh1.setName("mesh1")
 cloud2=mesh1.samplePoints(densityBased=True, samplingParameter=50, withNormals=True)
 cloud2.setName("cloud2")
 #---samplePoints01-end
+# Density-based sampling: the expected count is mesh surface x density; the
+# per-triangle fractional rounding is drawn at random (std::random_device),
+# so the count varies slightly at each run; the ±20% margin is generous.
 if not math.isclose(cloud2.size(), 6489, rel_tol=0.20):
     raise RuntimeError
 
@@ -50,6 +53,8 @@ if not math.isclose(cloud3.size(), 64641, rel_tol=0.20):
 
 cloud4=mesh1.samplePoints(False, 1000, withTexture=True)
 cloud4.setName("cloud4")
+# With a fixed number of points requested, the same stochastic per-triangle
+# rounding distributes the count around the requested value: ±20% is generous.
 if not math.isclose(cloud4.size(), 1000, rel_tol=0.20):
     raise RuntimeError
 

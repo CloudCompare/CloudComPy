@@ -43,6 +43,7 @@
 #include <ccRasterGrid.h>
 #include <ccRasterizeTool.h>
 #include <ccClipBox.h>
+#include <ccGBLSensor.h>
 #include <ManualSegmentationTools.h>
 #include <SimpleMesh.h>
 #include <ccMaterialSet.h>
@@ -68,6 +69,7 @@
 #include <exception>
 #include <set>
 #include <sstream>
+#include <memory>
 
 //Qt
 #include <QApplication>
@@ -97,6 +99,15 @@
 #include <gdal.h>
 #include <gdal_priv.h>
 #include <ogr_api.h>
+#endif
+
+#ifdef _MSC_VER
+// MSVC : PointCloudTpl<ccGenericPointCloud, QString>::addPoint est exporte par
+// QCC_DB_LIB.dll mais la base PointCloudTpl ne porte pas dllimport : toute
+// utilisation re-instancie le membre localement (LNK2005 contre l'import lib).
+// La declaration d'instanciation explicite supprime l'instanciation locale
+// et renvoie a l'export de la DLL (meme correctif que pybind11, lecon J1b).
+extern template void CCCoreLib::PointCloudTpl<ccGenericPointCloud, QString>::addPoint(const CCVector3&);
 #endif
 
 #ifdef PLUGIN_IO_QDRACO
@@ -486,7 +497,8 @@ std::vector<QString>* exploreDB(ccHObject* db, std::vector<QString>* dbtext, int
 
 std::vector<ccHObject*> importFile(const char* filename, CC_SHIFT_MODE mode,
                                    double x, double y, double z,
-                                   const QString& extraData, std::vector<QString>* structure)
+                                   const QString& extraData, const QString& fileFilter,
+                                   std::vector<QString>* structure)
 {
     CCTRACE("Opening file: " << filename << " mode: " << mode
             << " x: " << x << " y: " << y << " z: " << z << " extraData: " << extraData.toStdString());
@@ -544,7 +556,7 @@ std::vector<ccHObject*> importFile(const char* filename, CC_SHIFT_MODE mode,
     }
     else
     {
-        db = FileIOFilter::LoadFromFile(fileName, capi->m_loadingParameters, result, QString());
+        db = FileIOFilter::LoadFromFile(fileName, capi->m_loadingParameters, result, fileFilter);
     }
 
     if (!db)
@@ -891,7 +903,7 @@ bool computeMomentOrder1(double radius, std::vector<ccHObject*> clouds)
 ccPointCloud* filterBySFValue(double minVal, double maxVal, ccPointCloud* cloud)
 {
     CCTRACE("Cloud filterBySFValue min: " << minVal << " max: " << maxVal << " cloudName: " << cloud->getName().toStdString());
-    CCCoreLib::ScalarField* sf = cloud->getCurrentOutScalarField();
+    CCCoreLib::ScalarField::Shared sf = cloud->getCurrentOutScalarField();
     ccPointCloud* fitleredCloud = nullptr;
     if (sf)
     {
@@ -911,7 +923,7 @@ ccMesh* filterBySFValue(double minVal, double maxVal, ccMesh* mesh)
         CCTRACE("Strange Mesh with no cloud");
         return nullptr;
     }
-    CCCoreLib::ScalarField* sf = pc->getCurrentOutScalarField();
+    CCCoreLib::ScalarField::Shared sf = pc->getCurrentOutScalarField();
     if (!sf)
     {
         CCTRACE("no current out scalar field");
@@ -1131,7 +1143,7 @@ bool pyCC_ComputeGeomCharacteristic(
                     if (c == CCCoreLib::GeometricalAnalysisTools::Roughness && roughnessUpDir != nullptr)
                     {
                         // signed roughness should be displayed with a symmetrical color scale
-                        ccScalarField* sf = dynamic_cast<ccScalarField*>(pc->getCurrentInScalarField());
+                        ccScalarField::Shared sf = std::dynamic_pointer_cast<ccScalarField>(pc->getCurrentInScalarField());
                         if (sf)
                         {
                             sf->setSymmetricalScale(true);
@@ -1300,7 +1312,7 @@ bool ICP(
     }
 
     //we activate a temporary scalar field for registration distances computation
-    CCCoreLib::ScalarField* dataDisplayedSF = nullptr;
+    ccScalarField::Shared dataDisplayedSF;
     int oldDataSfIdx = -1;
     int dataSfIdx = -1;
 
@@ -2387,7 +2399,11 @@ bool ExportGeoTiff_(const QString& outputFilename,
 		return false;
 	}
 
+#if GDAL_VERSION_NUM >= GDAL_COMPUTE_VERSION(3, 13, 0)
+	CSLConstList papszMetadata = poDriver->GetMetadata();
+#else
 	char** papszMetadata = poDriver->GetMetadata();
+#endif
 	if (!CSLFetchBoolean(papszMetadata, GDAL_DCAP_CREATE, FALSE))
 	{
 		CCTRACE("[GDAL] Driver doesn't support Create() method " << pszFormat);
@@ -3206,13 +3222,16 @@ public:
                     iso.createOnePixelBorder(grid.data(), params.startAltitude - 1.0);
                 }
 
-                ccProgressDialog pDlg(true, params.parentWidget);
-                pDlg.setMethodTitle(QObject::tr("Contour plot"));
-                pDlg.setInfo(QObject::tr("Levels: %1\nCells: %2 x %3").arg(levelCount).arg(rasterGrid->width).arg(rasterGrid->height));
-                pDlg.start();
-                pDlg.show();
-                QCoreApplication::processEvents();
-                CCCoreLib::NormalizedProgress nProgress(&pDlg, levelCount);
+                std::unique_ptr<ccProgressDialog> pDlg(params.parentWidget ? new ccProgressDialog(true, params.parentWidget) : nullptr);
+                if (pDlg)
+                {
+                    pDlg->setMethodTitle(QObject::tr("Contour plot"));
+                    pDlg->setInfo(QObject::tr("Levels: %1\nCells: %2 x %3").arg(levelCount).arg(rasterGrid->width).arg(rasterGrid->height));
+                    pDlg->start();
+                    pDlg->show();
+                    QCoreApplication::processEvents();
+                }
+                CCCoreLib::NormalizedProgress nProgress(pDlg.get(), levelCount);
 
                 for (double v = params.startAltitude; v <= params.maxAltitude; v += params.step)
                 {
@@ -4219,8 +4238,8 @@ ccHObject* Crop_(ccHObject* entity, const ccBBox& box, bool inside/*=true*/, con
                     assert(origVertices);
 
                     //import parameters
-                    croppedVertices->importParametersFrom(origVertices);
-                    croppedMesh->importParametersFrom(mesh);
+                    croppedVertices->importParametersFrom(*origVertices);
+                    croppedMesh->importParametersFrom(*mesh);
 
                     //compute normals if necessary
                     if (mesh->hasNormals())
@@ -4261,7 +4280,7 @@ ccHObject* Crop_(ccHObject* entity, const ccBBox& box, bool inside/*=true*/, con
                                 }
 
                                 //scalar fields
-                                std::vector<ccScalarField*> importedSFs;
+                                std::vector<ccScalarField::Shared> importedSFs;
                                 ccPointCloud* origVertices_pc = nullptr;
                                 if (origVertices->hasScalarFields())
                                 {
@@ -4274,15 +4293,15 @@ ccHObject* Crop_(ccHObject* entity, const ccBBox& box, bool inside/*=true*/, con
                                         int sfIdx = croppedVertices->addScalarField(origVertices_pc ? origVertices_pc->getScalarField(i)->getName() : "Scalar field");
                                         if (sfIdx >= 0)
                                         {
-                                            ccScalarField* sf = static_cast<ccScalarField*>(croppedVertices->getScalarField(i));
+                                            ccScalarField::Shared sf = std::static_pointer_cast<ccScalarField>(croppedVertices->getScalarField(i));
                                             sf->fill(CCCoreLib::NAN_VALUE);
                                             if (origVertices_pc)
                                             {
                                                 //import display parameters if possible
-                                                ccScalarField* originSf = static_cast<ccScalarField*>(origVertices_pc->getScalarField(i));
+                                                ccScalarField::Shared originSf = std::static_pointer_cast<ccScalarField>(origVertices_pc->getScalarField(i));
                                                 assert(originSf);
                                                 //copy display parameters
-                                                sf->importParametersFrom(originSf);
+                                                sf->importParametersFrom(*originSf);
                                             }
                                             importedSFs.push_back(sf);
                                         }
@@ -4348,7 +4367,7 @@ ccHObject* Crop_(ccHObject* entity, const ccBBox& box, bool inside/*=true*/, con
                                                     CCVector3d scalarValues(0, 0, 0);
                                                     if (origVertices_pc)
                                                     {
-                                                        const CCCoreLib::ScalarField* sf = origVertices_pc->getScalarField(s);
+                                                        const CCCoreLib::ScalarField::Shared sf = origVertices_pc->getScalarField(s);
                                                         scalarValues.x = sf->getValue(tsio->i1);
                                                         scalarValues.y = sf->getValue(tsio->i2);
                                                         scalarValues.z = sf->getValue(tsio->i3);
@@ -4386,7 +4405,7 @@ ccHObject* Crop_(ccHObject* entity, const ccBBox& box, bool inside/*=true*/, con
                             //per-triangle features (materials)
                             if (mesh->hasMaterials())
                             {
-                                const ccMaterialSet* origMaterialSet = mesh->getMaterialSet();
+                                const ccMaterialSet::Shared origMaterialSet = mesh->getMaterialSet();
                                 assert(origMaterialSet);
 
                                 if (origMaterialSet && !origMaterialSet->empty() && croppedMesh->reservePerTriangleMtlIndexes())
@@ -4435,7 +4454,7 @@ ccHObject* Crop_(ccHObject* entity, const ccBBox& box, bool inside/*=true*/, con
                                                     }
                                                 }
                                             }
-                                            croppedMesh->setMaterialSet(matSet);
+                                            croppedMesh->setMaterialSet(ccMaterialSet::Shared(matSet));
 
                                             //and update the materials indexes!
                                             for (unsigned i = 0; i < croppedMesh->size(); ++i)
@@ -4469,9 +4488,9 @@ ccHObject* Crop_(ccHObject* entity, const ccBBox& box, bool inside/*=true*/, con
                                         {
                                             //get the origin triangle
                                             unsigned origTriIndex = origTriIndexes[i];
-                                            TexCoords2D* tx1 = nullptr;
-                                            TexCoords2D* tx2 = nullptr;
-                                            TexCoords2D* tx3 = nullptr;
+                                            const TexCoords2D* tx1 = nullptr;
+                                            const TexCoords2D* tx2 = nullptr;
+                                            const TexCoords2D* tx3 = nullptr;
                                             mesh->getTriangleTexCoordinates(origTriIndex, tx1, tx2, tx3);
 
                                             //get the new triangle
@@ -4502,7 +4521,7 @@ ccHObject* Crop_(ccHObject* entity, const ccBBox& box, bool inside/*=true*/, con
 
                                             croppedMesh->addTriangleTexCoordIndexes(texIndexes[0], texIndexes[1], texIndexes[2]);
                                         }
-                                        croppedMesh->setTexCoordinatesTable(texCoords);
+                                        croppedMesh->setTexCoordinatesTable(TextureCoordsContainer::Shared(texCoords));
                                     }
                                     else
                                     {

@@ -58,14 +58,10 @@ os.environ["QT_QPA_PLATFORM_PLUGIN_PATH"] = os.path.join(os.path.dirname(__file_
 # ---------------------------------------------------------------------------
 # 5. Import du module natif CloudComPy
 # ---------------------------------------------------------------------------
-# automatic detection: PyPI build if module in site-packages
-is_in_site_packages = "site-packages" in cloudComPyInstallDir
-isPypiBuild = int(is_in_site_packages)
-
-if isPypiBuild:
-    from _cloudComPy import *
-else:
-    from _cloudComPy import *
+# J3c3: the native library lives in the CloudCompare application bundle
+# (Frameworks), added to sys.path above: the import is absolute in every
+# build mode, the site-packages detection is removed.
+from _cloudComPy import *
 
 initCC()
 initCloudCompare()

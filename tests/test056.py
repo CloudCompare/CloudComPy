@@ -44,6 +44,9 @@ if not cc.isPluginCork():
 import cloudComPy.Cork
 mesh = cc.Cork.Cork.compute(cylinder, sphere, cc.Cork.DIFF)
 #---Cork01-end
+# Empirical window (about ±4.5%): the vertex count of this boolean difference is
+# observed between 1100 and 1200 on the supported platforms; a functional
+# regression of the Cork boolean moves it far outside this window.
 if (mesh.size() < 1100) or (mesh.size() > 1200):
     raise RuntimeError
 

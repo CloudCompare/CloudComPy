@@ -85,7 +85,7 @@ void ComputeScatteringAnglesPy(ccSensor& self, ccPointCloud* cloud=nullptr, bool
             return;
         }
     }
-    CCCoreLib::ScalarField* angles = cloud->getScalarField(sfIdx);
+    CCCoreLib::ScalarField::Shared angles = cloud->getScalarField(sfIdx);
 
     //perform computations
     for (unsigned i = 0; i < cloud->size(); ++i)

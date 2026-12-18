@@ -127,7 +127,7 @@ std::vector<double> computeApproxCloud2CloudDistance_py(CCCoreLib::GenericIndexe
                                                                                    refOctree);
     if (ret < 0)
         return result;
-    CCCoreLib::ScalarField* sf = compCloud->getScalarField(sfIdx);
+    CCCoreLib::ScalarField::Shared sf = compCloud->getScalarField(sfIdx);
     ScalarType mean;
     ScalarType variance;
     sf->computeMinAndMax();
@@ -182,7 +182,7 @@ std::vector<double> computeApproxCloud2MeshDistance_py(CCCoreLib::GenericIndexed
                                                                                nullptr);
     if (ret != CCCoreLib::DistanceComputationTools::DISTANCE_COMPUTATION_RESULTS::SUCCESS)
         return result;
-    CCCoreLib::ScalarField* sf = compCloud->getScalarField(sfIdx);
+    CCCoreLib::ScalarField::Shared sf = compCloud->getScalarField(sfIdx);
     ScalarType mean;
     ScalarType variance;
     sf->computeMinAndMax();
@@ -226,7 +226,7 @@ int computeCloud2CloudDistances_py( CCCoreLib::GenericIndexedCloudPersist* compa
     CCTRACE("return code computeCloud2CloudDistances: " << ret);
     if (ret != CCCoreLib::DistanceComputationTools::DISTANCE_COMPUTATION_RESULTS::SUCCESS)
         return ret;
-    CCCoreLib::ScalarField* sf = compCloud->getScalarField(sfIdx);
+    CCCoreLib::ScalarField::Shared sf = compCloud->getScalarField(sfIdx);
     sf->computeMinAndMax();
     QString sfName = "C2C absolute distances";
     if (params.maxSearchDist > 0)
@@ -240,7 +240,7 @@ int computeCloud2CloudDistances_py( CCCoreLib::GenericIndexedCloudPersist* compa
     {
         sfi->computeMinAndMax();
         sfi->setName(sfNames[i]);
-        int isf = compCloud->addScalarField(sfi);
+        int isf = compCloud->addScalarField(ccScalarField::Shared(sfi));
         params.splitDistances[i] = nullptr;
     }
     return 1;
@@ -272,7 +272,7 @@ int computeCloud2MeshDistances_py(  CCCoreLib::GenericIndexedCloudPersist* point
                                                                               progressCb, cloudOctree);
     if (ret != CCCoreLib::DistanceComputationTools::DISTANCE_COMPUTATION_RESULTS::SUCCESS)
         return ret;
-    CCCoreLib::ScalarField* sf = compCloud->getScalarField(sfIdx);
+    CCCoreLib::ScalarField::Shared sf = compCloud->getScalarField(sfIdx);
     sf->computeMinAndMax();
     QString sfName = "C2M absolute distances";
     if (params.signedDistances)
@@ -315,7 +315,7 @@ int determineBestOctreeLevel_py(ccPointCloud* compCloud,
         sfIdx = compCloud->getScalarFieldIndexByName("Approx. distances");
     }
 
-    const CCCoreLib::ScalarField* approxDistances = compCloud->getScalarField(sfIdx);
+    const CCCoreLib::ScalarField::Shared approxDistances = compCloud->getScalarField(sfIdx);
     if (!approxDistances)
     {
         CCTRACE("determineBestOctreeLevel, internal error");
@@ -496,7 +496,6 @@ bool setSplitDistances(CCCoreLib::DistanceComputationTools::Cloud2CloudDistances
         ccScalarField* sfDim = new ccScalarField();
         if (sfDim->resizeSafe(count))
         {
-            sfDim->link();
             self.splitDistances[j] = sfDim;
         }
         else
@@ -513,7 +512,7 @@ bool setSplitDistances(CCCoreLib::DistanceComputationTools::Cloud2CloudDistances
         {
             if (self.splitDistances[j])
             {
-                self.splitDistances[j]->release();
+                delete self.splitDistances[j];
                 self.splitDistances[j] = nullptr;
             }
         }

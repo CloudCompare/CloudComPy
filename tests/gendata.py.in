@@ -68,6 +68,21 @@ def getSampleCloud2(h=5.0, dx=0, step=0.01):
                     f.write("%f %f %f\n" % (x, y, z))
     return sample
 
+def getCSVMatrix(name="matrix1", nrows=4, ncols=5):
+    """CSV height matrix for the CSV matrix filter (qCSVMatrixIO):
+    one line per row, comma separated heights, one comment line.
+    Point (i, j) is at (i, j) with z = j + 0.1*i (spacing 1, separator ',',
+    the default parameters of the filter when no dialog is shown)."""
+    dataName = "%s.csv" % name
+    sample = os.path.join(dataDir, dataName)
+    if not os.path.exists(sample):
+        with open(sample, 'w') as f:
+            f.write("// CSV height matrix %s: %d rows x %d columns\n" % (name, nrows, ncols))
+            for j in range(nrows):
+                values = ["%.3f" % (j + 0.1*i) for i in range(ncols)]
+                f.write(",".join(values) + "\n")
+    return sample
+
 def getSamplePoly(polyname="poly1"):
     dataName = "%s.poly" % polyname
     sample = os.path.join(dataDir, dataName)
@@ -106,6 +121,6 @@ def createSymbolicLinks():
         command += "cd %s ;" % mpath
         command += "cd ../CloudCompare/plugins ;"
         command += "rm -f *.so ;"
-        command += 'find . -name "*.so" -exec ln -s {} . \;'
+        command += 'find . -name "*.so" -exec ln -s {} . \\;'
         print(command)
         p = subprocess.Popen(command, shell=True)

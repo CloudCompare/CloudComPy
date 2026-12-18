@@ -1,0 +1,39 @@
+# Unified docker build of CloudComPy Conda binaries (non-PyPI), for Python 3.11 to 3.15.
+# It replaces Dockerfile_CloudComPy310_build and Dockerfile_CloudComPy311_build (milestone J2d).
+#
+# The CloudComPy sources are cloned INSIDE the image (default: HEAD of master,
+# or the tag/branch given by CLOUDCOMPY_TAG), BEFORE the conda environment creation:
+# the environment is created from building/CloudComPy3xxQt6_Ubuntu.yml of that clone,
+# by the unified script genCloudComPy_Conda_docker.sh, which then builds, installs,
+# runs the tests and generates the binary tarfile.
+#
+# The FBX plugin is not available in this flow (proprietary SDK, disabled in
+# the unified script); since J3b, cork and libigl (MeshBoolean) are built
+# inside the image and Step uses the OpenCascade of the conda environment.
+#
+# Build (no build context files are needed, run from the repository root):
+#   docker build -f building/Dockerfile_CloudComPy3xx_build -t cloudcompy315 \
+#       --build-arg PYMINOR=15 --build-arg CLOUDCOMPY_TAG=master \
+#       --build-arg CLONE_REFRESH=$(git rev-parse --short HEAD) .
+#
+# Get the binary tarfile from the image:
+#   docker run --rm -v $(pwd):/out cloudcompy315 bash -c \
+#       "cp /opt/installConda/CloudComPy_Conda315_Linux64_*.tgz /out/"
+# (adjust the tarfile name to the Python minor version: CloudComPy_Conda3xx_...)
+
+FROM continuumio/miniconda3:latest
+
+ARG PYMINOR=15
+ARG CLOUDCOMPY_TAG=master
+# CLONE_REFRESH: docker caches the clone layer while the tag or branch may
+# have moved on the remote; pass the short SHA of the pushed commit
+# (--build-arg CLONE_REFRESH=$(git rev-parse --short HEAD)) so the cache
+# key changes automatically with every push and the clone stays fresh.
+ARG CLONE_REFRESH=1
+
+RUN apt-get update && apt-get install -y gfortran g++ make libgl1 libgl-dev git patchelf xvfb xauth libgl1-mesa-dri libglx-mesa0
+
+RUN CLONE_REFRESH=${CLONE_REFRESH} git clone --recurse-submodules --depth 1 --branch ${CLOUDCOMPY_TAG} \
+        https://github.com/prascle/CloudComPy.git /root/CloudComPy
+
+RUN bash /root/CloudComPy/building/genCloudComPy_Conda_docker.sh ${PYMINOR}

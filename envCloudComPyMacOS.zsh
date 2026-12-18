@@ -63,10 +63,7 @@ usage()
 
 #echo "argument: $1 "
 val="$1"
-echo "val: $val"
-echo "ZSH_EVAL_CONTEXT: ${ZSH_EVAL_CONTEXT:-}"
 CLOUDCOMPY_ROOT=$(realpath "${0:a}/../..")
-echo "CLOUDCOMPY_ROOT: $CLOUDCOMPY_ROOT"
 if [[ "${ZSH_EVAL_CONTEXT:-}" != *:file ]]; then
     echo "this script must be sourced (with source or '.')"
 elif [[ "$val" == "deactivate" ]]; then

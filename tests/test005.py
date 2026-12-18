@@ -60,6 +60,19 @@ refMem = curMem
 
 # --- transfer cloud coordinates to Numpy Array, test memory without copy, and with copy
 
+# The thresholds of the memory loops below are multiples of the ANALYTIC data
+# sizes (coordMem, sfMem), not of a measured delta: they have been gradually
+# raised until all three OS (Linux, macOS, Windows) pass reliably, and they
+# remain meaningful for the intended checks:
+# - "no copy" loops (0.1 x nominal): the exported array must be a view on
+#   the C++ data, not a copy: a hidden copy would add about nominalMem at
+#   each of the 10 iterations and exceed the threshold at once;
+# - "with copy" loops (2.1 x coordMem, 5.0 x sfMem): one copy per iteration
+#   is expected, transiently (the previous array is released by the next
+#   assignment); a leak or an extra copy accumulates and exceeds it.
+# The metric "uss" (unique set size, the memory private to this process) is
+# stable on the three OS with the pinned psutil version.
+
 coords = None
 print("=========== loop coords no copy =============")
 for i in range(10):

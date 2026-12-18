@@ -22,6 +22,7 @@
 #include "cloudComPy.hpp"
 
 #include <QString>
+#include <stdexcept>
 #include <vector>
 
 #include <ccPointCloud.h>
@@ -60,10 +61,9 @@ bool computeShadeVIS(std::vector<ccHObject*> clouds,
             {
                 rays.resize(count);
             }
-            catch (std::bad_alloc)
+            catch (const std::bad_alloc&)
             {
-                CCTRACE("Not enough memory to generate the set of rays");
-                return false;
+                throw std::runtime_error("computeShadeVIS: not enough memory to generate the set of rays");
             }
             for (unsigned i = 0; i < count; ++i)
             {
@@ -72,8 +72,7 @@ bool computeShadeVIS(std::vector<ccHObject*> clouds,
         }
         else
         {
-            CCTRACE("cloudWithNormals should have normals!");
-            return false;
+            throw std::runtime_error("computeShadeVIS: cloudWithNormals should have normals!");
         }
     }
     else
@@ -81,14 +80,12 @@ bool computeShadeVIS(std::vector<ccHObject*> clouds,
         CCTRACE("cloudWithNormals not provided, compute sample rays on a sphere");
         if (!PCV::GenerateRays(rayCount, rays, is360))
         {
-            CCTRACE("Failed to generate the set of rays");
-            return false;
+            throw std::runtime_error("computeShadeVIS: failed to generate the set of rays");
         }
     }
     if (rays.empty())
     {
-        CCTRACE("No ray was generated?!");
-        return false;
+        throw std::runtime_error("computeShadeVIS: no ray was generated");
     }
 
     ccHObject::Container candidates;
@@ -112,7 +109,13 @@ bool computeShadeVIS(std::vector<ccHObject*> clouds,
         }
     }
 
-    return PCVCommand::Process(candidates, rays, isClosedMesh, resolution);
+    if (!PCVCommand::Process(candidates, rays, isClosedMesh, resolution))
+    {
+        throw std::runtime_error("computeShadeVIS: PCVCommand::Process failed "
+                                 "(see the console log; in headless environments this can be "
+                                 "caused by the failure to create an OpenGL context)");
+    }
+    return true;
 }
 
 PYBIND11_MODULE(_PCV, m2)

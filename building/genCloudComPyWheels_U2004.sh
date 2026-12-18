@@ -3,14 +3,20 @@
 action=$1
 ifirst=$2
 ilast=$3
-pyversions=("3.9"    "3.10"    "3.11"    "3.12"    "3.13"    "3.14"  )
-pyvers=(    "39"     "310"     "311"     "312"     "313"     "314"   )
-pyminvers=( "9"      "10"      "11"      "12"      "13"      "14"    )
-pyfullvers=("3.9.25" "3.10.20" "3.11.15" "3.12.13" "3.13.14" "3.14.6")
+pyversions=("3.11"    "3.12"    "3.13"    "3.14"    "3.15"  )
+pyvers=(    "311"     "312"     "313"     "314"     "315"   )
+pyminvers=( "11"      "12"      "13"      "14"      "15"    )
+pyfullvers=("3.11.15" "3.12.13" "3.13.14" "3.14.6"  "3.15.2")
 export genbase="${HOME}/projets/CloudComPy"
 export CONDA_ROOT=${HOME}/miniconda3                                    # root directory of conda installation
 export REPO_DIR=${genbase}/CloudComPy
-export CLOUDCOMPY_VERSION="2.13.90"
+export CLOUDCOMPY_VERSION="2.14.0"
+
+# J4e: fail fast with an explicit message instead of continuing (the loop used
+# to ignore failures and exit 0): any failing command aborts the script and
+# prints its line number and the Python index being built.
+set -eE
+trap 'rc=$?; echo "Error: ${0##*/} failed at line $LINENO (python ${pyvers[$i]:-?}, rc=$rc)" 1>&2' ERR
 
 genWheel() {
 
@@ -111,13 +117,67 @@ repairWheel() {
     #conda activate ${CONDA_ENV}
     export pyindex=$1
     export PYTVER=${pyvers[$pyindex]}
+    export PYMINOR=${pyminvers[$pyindex]}
+    export CONDA_ENV=CloudComPy3${PYMINOR}                              # conda environment name
+    export CONDA_PATH=${CONDA_ROOT}/envs/${CONDA_ENV}                   # conda environment directory
     export VENV_PYTHON="${genbase}/.venv${PYTVER}"
 
     cd ${genbase}
     source ${VENV_PYTHON}/bin/activate
     cd "${HOME}/projets/CloudComPy"
-    pip install auditwheel
+    pip install auditwheel wheel
+
+    # J4e: strip the unneeded symbols from our binaries before the repair.
+    # The wheel is unpacked, stripped ("--strip-unneeded" keeps the dynamic
+    # symbols) then repacked: "wheel pack" recomputes the RECORD hashes, and
+    # auditwheel rewrites RECORD again after grafting the conda libraries.
+    # At this stage the wheel contains only our build products (the conda
+    # dependencies are grafted by the repair step afterwards).
+    rm -rf work_strip
+    mkdir -p work_strip
+    python -m wheel unpack CloudComPy/dist/cloudcompy-${CLOUDCOMPY_VERSION}-cp${PYTVER}-cp${PYTVER}-linux_x86_64.whl -d work_strip
+    find work_strip -type f \( -name "*.so" -o -name "CloudCompare" -o -name "ccViewer" \) -exec strip --strip-unneeded {} +
+    python -m wheel pack work_strip/cloudcompy-${CLOUDCOMPY_VERSION} -d CloudComPy/dist
+    rm -rf work_strip
+
+    # J3c2, chantier C8 : construit avec le gcc conda, le wheel requiert des symboles
+    # GLIBCXX_3.4.32/CXXABI_1.3.15 (libstdc++ GCC 13) et GCC_12.0.0 (libgcc_s) que les
+    # policies manylinux inferieures ne couvrent pas : auditwheel le taggue manylinux_2_39,
+    # refuse par pip sur les distributions glibc < 2.39, alors que le besoin glibc reel
+    # est 2.28 (sysroot conda 2.28). Adaptation de la policy d auditwheel : libstdc++
+    # et libgcc_s quittent la whitelist (elles sont donc embarquees dans le wheel,
+    # comme les autres bibliotheques), et les versions de symboles GLIBCXX/CXXABI/GCC
+    # sont etendues par union de toutes les policies. Le repair produit un wheel
+    # autonome, taggue manylinux_2_28, installable et utilisable sur toute
+    # distribution glibc >= 2.28.
+    python - <<'PYEOF'
+import json, pathlib, auditwheel.policy
+pf = pathlib.Path(auditwheel.policy.__file__).parent / "manylinux-policy.json"
+policies = json.loads(pf.read_text())
+prefixes = ("GLIBCXX", "CXXABI", "GCC")
+union = {}
+for p in policies:
+    for arch, nss in p.get("symbol_versions", {}).items():
+        for ns in prefixes:
+            union.setdefault(arch, {}).setdefault(ns, set()).update(nss.get(ns, []))
+for p in policies:
+    lw = p.get("lib_whitelist", [])
+    for soname in ("libstdc++.so.6", "libgcc_s.so.1"):
+        if soname in lw:
+            lw.remove(soname)
+    for arch, nss in p.get("symbol_versions", {}).items():
+        for ns in prefixes:
+            nss[ns] = sorted(union[arch][ns])
+pf.write_text(json.dumps(policies, indent=2))
+print("auditwheel policy: libstdc++/libgcc_s bundled, GLIBCXX/CXXABI/GCC extended")
+PYEOF
+
+    # AUDITWHEEL_LD_LIBRARY_PATH est consulte APRES le RUNPATH du wheel : les
+    # bibliotheques deja embarquees dans le wheel restent prioritaires ; libstdc++
+    # et libgcc_s sont resolvees dans l env conda (recentes, avec les symboles requis).
+    AUDITWHEEL_LD_LIBRARY_PATH="${CONDA_PATH}/lib" \
     auditwheel repair CloudComPy/dist/cloudcompy-${CLOUDCOMPY_VERSION}-cp${PYTVER}-cp${PYTVER}-linux_x86_64.whl \
+    --plat manylinux_2_28_x86_64 \
     --disable-isa-ext-check \
     --exclude 'libX*' \
     --exclude 'libxcb*' \
@@ -128,6 +188,36 @@ repairWheel() {
     --exclude 'libGLU.so*' \
     --exclude 'libGLX.so*' \
     --exclude 'libGLES.so*'
+
+    # J4e: renommer les libstdc++/libgcc_s embarquees en SONAMEs prives.
+    # Un SONAME deja charge par un autre paquet (ex: numpy importe avant
+    # cloudComPy mappe le libstdc++ systeme, le premier charge gagne) casse
+    # l import sur Ubuntu 20.04 (GLIBCXX_3.4.29 / GCC_12.0.0 non trouves).
+    # Un SONAME prive resout toujours vers la copie embarquee. Valide le
+    # 13/12/2026 sur cp311 (acceptance 64/64 apres fix).
+    command -v patchelf >/dev/null 2>&1 || { echo "Error: patchelf not found"; exit 1; }
+    WHEEL_OUT="wheelhouse/cloudcompy-${CLOUDCOMPY_VERSION}-cp${PYTVER}-cp${PYTVER}-manylinux_2_28_x86_64.whl"
+    [ -f "$WHEEL_OUT" ] || { echo "Error: repaired wheel not found: $WHEEL_OUT"; exit 1; }
+    rm -rf work_fixlibs && mkdir -p work_fixlibs work_fixlibs_out
+    python -m wheel unpack "$WHEEL_OUT" -d work_fixlibs
+    PKG="work_fixlibs/cloudcompy-${CLOUDCOMPY_VERSION}/cloudComPy"
+    for lib in libstdc++.so.6 libgcc_s.so.1; do
+        [ -f "$PKG/$lib" ] || continue
+        mv "$PKG/$lib" "$PKG/$lib.ccp"
+        patchelf --set-soname "$lib.ccp" "$PKG/$lib.ccp"
+        find "$PKG" -type f \( -name "*.so*" -o -name CloudCompare -o -name ccViewer \) \
+            -exec sh -c '
+                lib="$1"; shift
+                for f in "$@"; do
+                    readelf -d "$f" 2>/dev/null | grep -q "$lib" || continue
+                    patchelf --replace-needed "$lib" "$lib.ccp" "$f" || exit 1
+                    echo "    patched: $f"
+                done
+            ' sh "$lib" {} +
+    done
+    python -m wheel pack "work_fixlibs/cloudcompy-${CLOUDCOMPY_VERSION}" -d work_fixlibs_out
+    mv "work_fixlibs_out/cloudcompy-${CLOUDCOMPY_VERSION}-cp${PYTVER}-cp${PYTVER}-manylinux_2_28_x86_64.whl" "$WHEEL_OUT"
+    rm -rf work_fixlibs work_fixlibs_out
     #conda deactivate
 }
 
@@ -143,5 +233,5 @@ while [ $i -le $ilast ]; do
   if [ "$action" = "repair" ] ; then
     repairWheel $i
   fi
-  ((i++))
+  i=$((i+1))
 done

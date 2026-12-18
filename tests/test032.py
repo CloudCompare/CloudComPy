@@ -30,6 +30,16 @@ os.environ["_CCTRACE_"]="ON" # only if you want C++ debug traces
 import cloudComPy as cc
 from gendata import getSampleCloud, dataDir
 
+# J4c : PCV.computeShadeVIS exige un contexte OpenGL pour le rendu des
+# lumieres virtuelles ; qoffscreen ne peut pas en creer un sous Windows
+# (echec du run CI du 08/12 : PCVCommand::Process failed). Sous Linux
+# (offscreen + EGL/Mesa) et macOS (cocoa) le contexte existe et le test
+# passe. Skip restreint a Windows headless, meme variable dediee que les
+# skips viewer test051/057 (DJ4c-3).
+if os.environ.get("CLOUDCOMPY_TEST_HEADLESS") == "1" and sys.platform == "win32":
+    print("Test skipped")
+    sys.exit()
+
 #---PCV01-begin
 if cc.isPluginPCV():
     import cloudComPy.PCV

@@ -1,0 +1,227 @@
+name: build-binaries (J1b)
+
+# Jalon J1b: build leger sur les 3 OS + artifacts telechargeables.
+# Declenchement: push sur master et tags v* = jobs linux+windows ;
+# workflow_dispatch manuel = job macos par defaut (runners mac rares :
+# evite les annulations automatiques, Paul relance quand il veut) ;
+# l input windows ajoute le job windows en manuel, pour les runs de
+# diagnostic (j4c-05 : asan MSVC + filtre ctest, segfault test035 qui ne
+# se reproduit pas en local : bug sensible au layout de heap du runner).
+# J4c-03 : suite ctest sur l artefact installe. J4c-04 : steps separees
+# par etage des scripts CI (build, smoke, tests), la suite ctest ne tourne
+# QUE ici (build-check sur PR se limite a build+smoke, decision du 08/12).
+
+on:
+  push:
+    branches:
+      - master
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      windows:
+        description: 'Run the windows job manually (diagnostic runs)'
+        type: boolean
+        default: false
+      asan:
+        description: 'Windows build and run under MSVC AddressSanitizer (j4c-05 diagnostic)'
+        type: boolean
+        default: false
+      ctest_filter:
+        description: 'ctest -R filter for the suite (e.g. PYCC_test035), empty = full suite'
+        type: string
+        default: ''
+
+jobs:
+  linux:
+    name: Linux leger (Conda 3.12) + artifact
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - name: Checkout (avec sous-modules)
+        uses: actions/checkout@v5
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Liberer de l'espace disque
+        run: sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL
+
+      - name: Environnement Conda (micromamba, cache)
+        uses: mamba-org/setup-micromamba@v2
+        with:
+          environment-file: building/CloudComPy312Qt6_Ubuntu.yml
+          environment-name: CloudComPy312
+          cache-environment: true
+          cache-environment-key: conda-linux-312-${{ hashFiles('building/CloudComPy312Qt6_Ubuntu.yml') }}
+          cache-downloads: true
+
+      - name: Build (configuration, compilation, installation)
+        shell: bash -l {0}
+        run: |
+          eval "$(micromamba shell hook -s bash)"
+          micromamba activate CloudComPy312
+          bash building/ci_linux_lean.sh build
+
+      - name: Smoke test (cloudComPy etendu, j4c-01)
+        shell: bash -l {0}
+        run: |
+          eval "$(micromamba shell hook -s bash)"
+          micromamba activate CloudComPy312
+          bash building/ci_linux_lean.sh smoke
+
+      - name: Suite de tests ctest (j4c-03)
+        shell: bash -l {0}
+        run: |
+          eval "$(micromamba shell hook -s bash)"
+          micromamba activate CloudComPy312
+          bash building/ci_linux_lean.sh tests
+
+      - name: Empaqueter l'installation
+        run: |
+          cd install-ci && find . -type d -name __pycache__ -prune -exec rm -rf {} \;
+          cd .. && tar -cJf cloudcompy-linux64-${GITHUB_SHA::7}.tar.xz -C install-ci .
+
+      - name: Publier l'artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: cloudcompy-linux64-${{ github.sha }}
+          path: cloudcompy-linux64-*.tar.xz
+          retention-days: ${{ startsWith(github.ref, 'refs/tags/') && 90 || 14 }}
+          if-no-files-found: error
+
+      - name: Espace disque final
+        if: always()
+        run: df -h /
+
+  windows:
+    name: Windows leger (Conda 3.12) + artifact
+    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.windows == true)
+    runs-on: windows-latest
+    timeout-minutes: 180
+    steps:
+      - name: Checkout (avec sous-modules)
+        uses: actions/checkout@v5
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Environnement Conda (micromamba, cache)
+        uses: mamba-org/setup-micromamba@v2
+        with:
+          environment-file: building/CloudComPy312Qt6_Windows.yml
+          environment-name: CloudComPy312
+          cache-environment: true
+          cache-environment-key: conda-windows-312-${{ hashFiles('building/CloudComPy312Qt6_Windows.yml') }}
+          cache-downloads: true
+
+      - name: Build (configuration, compilation, installation)
+        shell: pwsh
+        env:
+          CLOUDCOMPY_CI_ASAN: ${{ inputs.asan && '1' || '0' }}
+        run: |
+          micromamba shell hook -s powershell | Out-String | Invoke-Expression
+          micromamba activate CloudComPy312
+          & .\building\ci_windows_lean.ps1 -Stage build
+
+      - name: Smoke test (cloudComPy etendu, j4c-01)
+        shell: pwsh
+        env:
+          CLOUDCOMPY_CI_ASAN: ${{ inputs.asan && '1' || '0' }}
+        run: |
+          micromamba shell hook -s powershell | Out-String | Invoke-Expression
+          micromamba activate CloudComPy312
+          & .\building\ci_windows_lean.ps1 -Stage smoke
+
+      - name: Suite de tests ctest (j4c-03)
+        shell: pwsh
+        env:
+          CLOUDCOMPY_CI_ASAN: ${{ inputs.asan && '1' || '0' }}
+          CLOUDCOMPY_CI_CTEST_FILTER: ${{ inputs.ctest_filter }}
+        run: |
+          micromamba shell hook -s powershell | Out-String | Invoke-Expression
+          micromamba activate CloudComPy312
+          & .\building\ci_windows_lean.ps1 -Stage tests
+
+      - name: Empaqueter l'installation
+        if: github.event_name == 'push'  # pas d artifact pour les runs de diagnostic
+        shell: pwsh
+        run: |
+          Get-ChildItem -Recurse -Directory -Filter __pycache__ install-ci | Remove-Item -Recurse -Force
+          $sha7 = '${{ github.sha }}'.Substring(0, 7)
+          Compress-Archive -Path install-ci\* -DestinationPath "cloudcompy-win64-$sha7.zip" -Force
+
+      - name: Publier l'artifact
+        if: github.event_name == 'push'  # pas d artifact pour les runs de diagnostic
+        uses: actions/upload-artifact@v4
+        with:
+          name: cloudcompy-win64-${{ github.sha }}
+          path: cloudcompy-win64-*.zip
+          retention-days: ${{ startsWith(github.ref, 'refs/tags/') && 90 || 14 }}
+          if-no-files-found: error
+
+  macos:
+    name: macOS leger (Conda 3.12) + wheel artifact
+    # mac en manuel uniquement (runners rares) ; sauf si le dispatch vise le
+    # job windows (diagnostic test035) : pas de build mac gaspille alors.
+    if: github.event_name == 'workflow_dispatch' && inputs.windows != true
+    runs-on: macos-15
+    timeout-minutes: 120
+    steps:
+      - name: Checkout (avec sous-modules)
+        uses: actions/checkout@v5
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Garde anti-dispatch (le script ci_macos_lean.zsh doit exister)
+        shell: bash
+        run: |
+          if [ ! -f building/ci_macos_lean.zsh ]; then
+            echo "### building/ci_macos_lean.zsh absent : le run a ete dispatch sur une branche sans les scripts CI ?"
+            echo "### Relancer avec Run workflow en selectionnant la branche voulue (master apres fusion)"
+            exit 1
+          fi
+
+      - name: Environnement Conda (micromamba, cache)
+        uses: mamba-org/setup-micromamba@v2
+        with:
+          environment-file: building/CloudComPy312Qt6_macOS.yml
+          environment-name: CloudComPy312
+          cache-environment: true
+          cache-environment-key: conda-macos-312-${{ hashFiles('building/CloudComPy312Qt6_macOS.yml') }}
+          cache-downloads: true
+
+      - name: Build (configuration, compilation, installation, wheel, j4c-04)
+        shell: bash -l {0}
+        run: |
+          eval "$(micromamba shell hook -s bash)"
+          micromamba activate CloudComPy312
+          zsh building/ci_macos_lean.zsh build
+
+      - name: Smoke test (wheel dans un venv vierge, j4c-01)
+        shell: bash -l {0}
+        run: |
+          eval "$(micromamba shell hook -s bash)"
+          micromamba activate CloudComPy312
+          zsh building/ci_macos_lean.zsh smoke
+
+      - name: Suite de tests ctest (j4c-03)
+        shell: bash -l {0}
+        run: |
+          eval "$(micromamba shell hook -s bash)"
+          micromamba activate CloudComPy312
+          zsh building/ci_macos_lean.zsh tests
+
+      - name: Publier l'artifact (wheel)
+        uses: actions/upload-artifact@v4
+        with:
+          name: cloudcompy-macos-arm64-${{ github.sha }}
+          path: dist/cloudcompy-*.whl
+          retention-days: ${{ startsWith(github.ref, 'refs/tags/') && 90 || 14 }}
+          if-no-files-found: error
+
+      - name: Espace disque final
+        if: always()
+        run: df -h /

@@ -1,15 +1,17 @@
 
 param(
 
-    [ValidateSet("10","11","12","13","14")]
+    [ValidateSet("10","11","12","13","14","15")]
     [string]$PyMinor = "12",
 
     [switch]$All,         # Clean + Configure + Build + Install + Package + Tests
     [switch]$FromScratch, # Clean + Configure + Build
     [switch]$BuildOnly,   # Build uniquement
     [switch]$InstallOnly, # Install uniquement
-    [switch]$Package,     # Packaging .7z
-    [switch]$Tests        # Tests CTest
+    [switch]$Package,     # Packaging (wheel)
+    [switch]$SetupVenv,   # Creation du venv doc/tests (Python python.org requis)
+    [switch]$Tests,       # Tests CTest
+    [switch]$ZipLegacy    # Zip of the install tree (legacy binary deliverable, J3c3)
 )
 
 Set-StrictMode -Version Latest
@@ -33,7 +35,7 @@ $corkDir = "$WorkRoot/cork"
 $libiglDir = "$WorkRoot/libigl/libigl"
 $fbxSdk = "C:/Program Files/Autodesk/FBX/FBX SDK/2020.3.9"
 $PythonVenv = "$WorkRoot/venv3${PyMinor}doc"
-$CloudCompareVersion = "2.14.beta"
+$CloudCompareVersion = "2.14.0"
 
 # --- LOGGING & TIMING ---------------------------------------------------------
 
@@ -133,6 +135,37 @@ function Invoke-PrepareEnvironment {
     End-Step "PrepareEnvironment"
 }
 
+function Invoke-SetupVenv {
+    Start-Step "SetupVenv"
+
+    Write-Step "🐍 Creation of venv3${PyMinor}doc (doc/tests, python.org Python required)..." "Green"
+
+    # Base Python : python.org officiel requis (pas le Python de l'environnement conda).
+    # Gestionnaire d'installations python.org d'abord, puis emplacement historique.
+    $pythonCandidates = @(
+        "$env:LOCALAPPDATA\Python\pythoncore-3.$PyMinor-64\python.exe",
+        "$env:LOCALAPPDATA\Programs\Python\Python3$PyMinor\python.exe"
+    )
+    $BasePython = $pythonCandidates | Where-Object { Test-Path $_ } | Select-Object -First 1
+    if (-not $BasePython) {
+        Write-Host "Error: python.org Python 3.$PyMinor not found. Tried:" -ForegroundColor Red
+        $pythonCandidates | ForEach-Object { Write-Host "  $_" -ForegroundColor Red }
+        Write-Log "SetupVenv: python.org Python 3.$PyMinor not found"
+        exit 1
+    }
+    Write-Host "Base Python: $BasePython"
+    Write-Log "SetupVenv base python: $BasePython"
+
+    # Recreation complete du venv (meme regle que la chaine macOS, cible python_buildenv)
+    if (Test-Path $PythonVenv) { Remove-Item -Recurse -Force $PythonVenv }
+    & $BasePython -m venv $PythonVenv
+
+    & "$PythonVenv/Scripts/python.exe" -m pip install --upgrade pip
+    & "$PythonVenv/Scripts/python.exe" -m pip install numpy requests psutil scipy sphinx_rtd_theme numpy-quaternion cmake matplotlib build twine
+
+    End-Step "SetupVenv"
+}
+
 function Invoke-Configure {
     Start-Step "Configure"
 
@@ -141,17 +174,15 @@ function Invoke-Configure {
 
     Write-Step "🔧 CMake configure for Python 3.$PyMinor..." "Green"
 
-    conda list > "$SourceDir\building\conda-list_Windows11_conda3$PyMinor"
+    conda list > "$SourceDir\building\conda-list_Windows11_3$PyMinor"
 
     $cmakeArgs = @(
         "-S$SourceDir",
         "-B$BuildDir",
         "-G", "Ninja",
         "-DCMAKE_BUILD_TYPE=$Configuration",
-        "-DCMAKE_SHARED_LINKER_FLAGS='/machine:x64 /FORCE:MULTIPLE'",
         "-DPYTHON_PREFERED_VERSION=3.$PyMinor",
         "-DPYMINOR=$PyMinor",
-        "-DUSE_CONDA_PACKAGES=ON",
         "-DCLOUDCOMPARE_VERSION=$CloudCompareVersion",
         "-DCONDA_BASE_DIRECTORY=$CondaBase",
         "-DCONDA_ENV_NAME=$CondaEnvName",
@@ -159,14 +190,6 @@ function Invoke-Configure {
         "-DQt6_DIR=$Qt6root/lib/cmake/Qt6",
         "-DCMAKE_PREFIX_PATH=$Qt6root",
         "-DCMAKE_INSTALL_PREFIX=$InstallRoot",
-        "-DBUILD_PYPI=1",
-        "-DBUILD_PY_TESTING=1",
-        "-DBUILD_REFERENCE_DOC=1",
-        "-DBUILD_TESTING=1",
-        "-DCCCORELIB_SHARED=1",
-        "-DCCCORELIB_USE_CGAL=1",
-        "-DCCCORELIB_USE_QT_CONCURRENT=1",
-        "-DCCCORELIB_USE_TBB=0",
         "-DCORK_INCLUDE_DIR:PATH=$corkDir/src",
         "-DCORK_RELEASE_LIBRARY_FILE=$corkDir/win/VS2022/x64/Release/wincork2022.lib",
         "-DDRACO_INCLUDE_DIRS=$condaRoot/Library/include",
@@ -176,76 +199,20 @@ function Invoke-Configure {
         "-DFBX_SDK_LIBRARY_FILE=$fbxSdk/lib/x64/release/libfbxsdk-md.lib",
         "-DFBX_XML2_LIBRARY_FILE=$fbxSdk/lib/x64/release/libxml2.lib",
         "-DFBX_ZLIB_LIBRARY_FILE=$fbxSdk/lib/x64/release/zlib.lib",
-        "-DINSTALL_PREREQUISITE_LIBRARIES=0",
         "-DLIBIGL_INCLUDE_DIR=$libiglDir/include",
         "-DLIBIGL_RELEASE_LIBRARY_FILE=$libiglDir/out/install/x64-Release/lib/igl.lib",
-        "-DMPIR_INCLUDE_DIR=$condaRoot/Library/include",
-        "-DMPIR_RELEASE_LIBRARY_FILE=$condaRoot/Library/lib/mpir.lib",
-        "-DOPENCASCADE_78_OR_NEWER=1",
+        "-DMPIR_INCLUDE_DIR=$corkDir/contrib/mpir-3.0-conda/lib/x64/Release",
+        "-DMPIR_RELEASE_LIBRARY_FILE=$corkDir/contrib/mpir-3.0-conda/lib/x64/Release/mpir_static.lib",
         "-DOPENCASCADE_INC_DIR=$condaRoot/Library/include/opencascade",
         "-DOPENCASCADE_LIB_DIR=$condaRoot/Library/lib",
         "-DOPENCASCADE_DLL_DIR=$condaRoot/Library/bin",
         "-DOPENCASCADE_TBB_DLL_DIR=$condaRoot/Library/bin",
-        "-DOPTION_BUILD_CCVIEWER=OFF",
-        "-DOPTION_SUPPORT_3DMOUSE_WITH_3DxWARE=OFF",
-        "-DOPTION_SUPPORT_3DMOUSE_WITH_HIDAPI=ON",
-        "-DOPTION_HID_DEBUG=OFF",
-        "-DOPTION_USE_GDAL=1",
-        "-DPLUGIN_EXAMPLE_GL=1",
-        "-DPLUGIN_EXAMPLE_IO=1",
-        "-DPLUGIN_EXAMPLE_STANDARD=1",
-        "-DPLUGIN_GL_QEDL=1",
-        "-DPLUGIN_GL_QSSAO=1",
-        "-DPLUGIN_IO_QADDITIONAL=1",
-        "-DPLUGIN_IO_QCORE=1",
-        "-DPLUGIN_IO_QCSV_MATRIX=1",
-        "-DPLUGIN_IO_QDRACO=1",
-        "-DPLUGIN_IO_QE57=1",
-        "-DPLUGIN_IO_QFBX=1",
-        "-DPLUGIN_IO_QLAS=1",
-        "-DPLUGIN_IO_QLAS_FWF=0",
-        "-DPLUGIN_IO_QPDAL=0",
-        "-DPLUGIN_IO_QPHOTOSCAN=1",
-        "-DPLUGIN_IO_QRDB=1",
-        "-DPLUGIN_IO_QRDB_FETCH_DEPENDENCY=1",
-        "-DPLUGIN_IO_QRDB_INSTALL_DEPENDENCY=1",
-        "-DPLUGIN_IO_QSTEP=1",
-        "-DPLUGIN_PYTHON=OFF",
-        "-DPLUGIN_STANDARD_3DMASC=1",
-        "-DPLUGIN_STANDARD_MASONRY_QAUTO_SEG=1",
-        "-DPLUGIN_STANDARD_MASONRY_QMANUAL_SEG=1",
-        "-DPLUGIN_STANDARD_QANIMATION=1",
-        "-DPLUGIN_STANDARD_QBROOM=1",
-        "-DPLUGIN_STANDARD_QCANUPO=1",
-        "-DPLUGIN_STANDARD_QCLOUDLAYERS=1",
-        "-DPLUGIN_STANDARD_QCOLORIMETRIC_SEGMENTER=1",
-        "-DPLUGIN_STANDARD_QCOMPASS=1",
-        "-DPLUGIN_STANDARD_QCORK=1",
-        "-DPLUGIN_STANDARD_QCSF=1",
-        "-DPLUGIN_STANDARD_QFACETS=1",
-        "-DPLUGIN_STANDARD_QHOUGH_NORMALS=1",
-        "-DPLUGIN_STANDARD_QHPR=1",
-        "-DPLUGIN_STANDARD_QJSONRPC=1",
-        "-DPLUGIN_STANDARD_QM3C2=1",
-        "-DPLUGIN_STANDARD_QMESH_BOOLEAN=1",
-        "-DPLUGIN_STANDARD_QMPLANE=1",
-        "-DPLUGIN_STANDARD_QPCL=1",
-        "-DPLUGIN_STANDARD_QPCV=1",
-        "-DPLUGIN_STANDARD_QPOISSON_RECON=1",
-        "-DPLUGIN_STANDARD_QRANSAC_SD=1",
-        "-DPLUGIN_STANDARD_QSRA=1",
-        "-DPLUGIN_STANDARD_QTREEISO=1",
-        "-DPYTHONAPI_TEST_DIRECTORY=CloudComPy/Data",
-        "-DPYTHONAPI_EXTDATA_DIRECTORY=CloudComPy/ExternalData",
-        "-DPYTHONAPI_TRACES=1",
         "-DPYTHONVENV=$PythonVenv",
-        "-DQANIMATION_WITH_FFMPEG_SUPPORT=1",
         "-DREPO_DIR=$SourceDir",
-        "-DUSE_EXTERNAL_QHULL_FOR_QHPR=0",
         "-DWORKROOT=$WorkRoot"
     )
 
-    cmake @cmakeArgs 2>&1 | Tee-Object -FilePath $Global:LogFile -Append
+    cmake --preset wheel-windows @cmakeArgs 2>&1 | Tee-Object -FilePath $Global:LogFile -Append
 
     End-Step "Configure"
 }
@@ -265,6 +232,11 @@ function Invoke-Install {
     Start-Step "Install"
     Write-Step "📦 Install..." "Green"
 
+    if (-not (Test-Path "$PythonVenv/Scripts/python.exe")) {
+        Write-Host "Error: missing venv '$PythonVenv' (needed for documentation). Run: .\build.ps1 -SetupVenv -PyMinor=$PyMinor" -ForegroundColor Red
+        exit 1
+    }
+
     if (Test-Path $InstallRoot) { Remove-Item -Recurse -Force $InstallRoot }
     Set-Location $BuildDir
     cmake --install . 2>&1 | Tee-Object -FilePath $Global:LogFile -Append
@@ -275,6 +247,11 @@ function Invoke-Install {
 
 function Invoke-Package {
     Start-Step "Package"
+
+    if (-not (Test-Path "$PythonVenv/Scripts/python.exe")) {
+        Write-Host "Error: missing venv '$PythonVenv'. Run: .\build.ps1 -SetupVenv -PyMinor=$PyMinor" -ForegroundColor Red
+        exit 1
+    }
 
     # Write-Step "📦 Packaging CloudComPy..." "Cyan"
 
@@ -294,6 +271,10 @@ function Invoke-Package {
 
     # Nettoyage
     if (Test-Path dist) { Remove-Item dist -Recurse -Force }
+    # Menage du dossier build/ fantome (artefacts setuptools laisses a la
+    # racine du depot par setup.py bdist ; le namespace package masque
+    # pypa/build pour python -m build, incident du 29/11/2026, jalon J3a).
+    if (Test-Path "$SourceDir\build") { Remove-Item "$SourceDir\build" -Recurse -Force }
 
     # Construction du wheel
     $venvActivate = Join-Path $PythonVenv "Scripts/Activate.ps1"
@@ -322,9 +303,41 @@ function Invoke-Package {
     End-Step "Package"
 }
 
+function Invoke-ZipLegacy {
+    Start-Step "ZipLegacy"
+    Write-Step "📦 Zipping the install tree (legacy binary deliverable, J3c3)..." "Cyan"
+
+    # nettoyage des __pycache__ (parite avec le tar Linux)
+    Get-ChildItem -Path $InstallRoot -Recurse -Directory -Filter "__pycache__" -ErrorAction Ignore |
+        Remove-Item -Recurse -Force -ErrorAction Ignore
+
+    # menage de l egg-info : metadonnees setuptools ecrites dans l arbre
+    # d install par le step wheel (package-dir de pyproject pointe dans
+    # install/), inutiles dans le livrable (J3c3)
+    $eggInfo = Join-Path $InstallRoot "cloudComPy.egg-info"
+    if (Test-Path $eggInfo) { Remove-Item -Recurse -Force $eggInfo }
+
+    $timestamp = Get-Date -Format "yyyyMMdd_HHmmss"
+    $zipName = "CloudComPy_${CondaEnvName}_Windows64_$timestamp.zip"
+    $zipPath = Join-Path "$WorkRoot/install" $zipName
+
+    if (Test-Path $zipPath) { Remove-Item $zipPath -Force }
+    Compress-Archive -Path $InstallRoot -DestinationPath $zipPath -Force
+
+    Write-Host "🎉 Legacy zip generated : $zipPath" -ForegroundColor Green
+    Write-Log "Legacy zip generated : $zipPath"
+
+    End-Step "ZipLegacy"
+}
+
 function Invoke-Tests {
     Start-Step "Tests"
     Write-Step "🧪 Launching PythonAPI tests..." "Cyan"
+
+    if (-not (Test-Path "$PythonVenv/Scripts/python.exe")) {
+        Write-Host "Error: missing venv '$PythonVenv'. Run: .\build.ps1 -SetupVenv -PyMinor=$PyMinor" -ForegroundColor Red
+        exit 1
+    }
 
     $venvActivate = Join-Path $PythonVenv "Scripts/Activate.ps1"
     & $venvActivate
@@ -359,8 +372,15 @@ function Invoke-Tests {
 
 Invoke-PrepareEnvironment
 
+if ($SetupVenv) {
+    Invoke-SetupVenv
+    Show-Summary
+    exit
+}
+
 if ($All) {
     Invoke-Clean
+    Invoke-SetupVenv
     Invoke-Configure
     Invoke-Build
     Invoke-Install
@@ -396,10 +416,16 @@ if ($Package) {
     exit
 }
 
+if ($ZipLegacy) {
+    Invoke-ZipLegacy
+    Show-Summary
+    exit
+}
+
 if ($Tests) {
     Invoke-Tests
     Show-Summary
     exit
 }
 
-Write-Host "ℹ️ No switch provided. Use -All, -FromScratch, -BuildOnly, -InstallOnly, -Package or -Tests. Add also-PyMinor=10|11|12|13|14 to specify the Python version." -ForegroundColor Yellow
+Write-Host "ℹ️ No switch provided. Use -All, -FromScratch, -BuildOnly, -InstallOnly, -Package, -SetupVenv, -ZipLegacy or -Tests. Add also -PyMinor=10|11|12|13|14|15 to specify the Python version." -ForegroundColor Yellow

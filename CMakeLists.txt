@@ -135,9 +135,9 @@ add_subdirectory( tests )
 add_subdirectory( doc )
 add_subdirectory( building )
 
-# --- Sphinx doc, post install (must be in last position)
+# --- postInstall: bundle and Sphinx doc (must be in last position)
 
-add_subdirectory( sphinxDoc )
+add_subdirectory( postInstall )
 
 set( README_DOCS
     README.md

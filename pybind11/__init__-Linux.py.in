@@ -40,25 +40,21 @@ sys.path.append(os.path.join(cloudComPyInstallDir, "doc", "PythonAPI_test"))
 if "LD_LIBRARY_PATH" in os.environ:
     libpath=os.environ["LD_LIBRARY_PATH"].split(':')
     if cloudComPyInstallDir not in libpath:
-        os.environ["LD_LIBRARY_PATH"]=cloudcompyInstallDir + ':' + os.environ["LD_LIBRARY_PATH"]
+        os.environ["LD_LIBRARY_PATH"]=cloudComPyInstallDir + ':' + os.environ["LD_LIBRARY_PATH"]
 else:
     os.environ["LD_LIBRARY_PATH"]=cloudComPyInstallDir
 
-# automatic detection: PyPI build if module in site-packages
-is_in_site_packages = "site-packages" in cloudComPyInstallDir
-isPypiBuild = int(is_in_site_packages)
+# J3c3: the installed tree follows the wheel layout in every build mode
+# (module cloudComPy with the native library alongside __init__.py):
+# the import is relative and the Qt environment is set unconditionally.
+os.environ["QT_PLUGIN_PATH"]=os.path.join(cloudComPyInstallDir, "plugins")
+#print("QT_PLUGIN_PATH", os.environ["QT_PLUGIN_PATH"])
+os.environ["QT_QPA_PLATFORM_PLUGIN_PATH"]=os.path.join(cloudComPyInstallDir, "plugins", "platforms")
+#print("QT_QPA_PLATFORM_PLUGIN_PATH", os.environ["QT_QPA_PLATFORM_PLUGIN_PATH"])
+os.environ.setdefault("FONTCONFIG_FILE", "/etc/fonts/fonts.conf")
+os.environ.setdefault("FONTCONFIG_PATH", "/etc/fonts")
 
-if isPypiBuild:
-    os.environ["QT_PLUGIN_PATH"]=os.path.join(cloudComPyInstallDir, "plugins")
-    #print("QT_PLUGIN_PATH", os.environ["QT_PLUGIN_PATH"])
-    os.environ["QT_QPA_PLATFORM_PLUGIN_PATH"]=os.path.join(cloudComPyInstallDir, "plugins", "platforms")
-    #print("QT_QPA_PLATFORM_PLUGIN_PATH", os.environ["QT_QPA_PLATFORM_PLUGIN_PATH"])
-    os.environ.setdefault("FONTCONFIG_FILE", "/etc/fonts/fonts.conf")
-    os.environ.setdefault("FONTCONFIG_PATH", "/etc/fonts")
-
-    from ._cloudComPy import *
-else:
-    from _cloudComPy import *
+from ._cloudComPy import *
 
 
 initCC()

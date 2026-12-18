@@ -41,6 +41,9 @@ mesh1.setName("mesh1")
 
 if cloud1.size() != 10000:
     raise RuntimeError
+# 2D Delaunay on a fixed cloud is deterministic: the number of triangles is
+# 2*n - 2 - h, with n = 10000 points and h = 396 vertices on the convex hull: 19602.
+# The ±5% margin is only a cross-platform safety margin.
 if not math.isclose(mesh1.size(), 19602, rel_tol=5e-02):
     raise RuntimeError
 
@@ -54,6 +57,8 @@ if mesh2.getName() != "mesh1.clone":
 mesh3 = mesh2.subdivide(0.001)
 mesh3.setName("mesh3")
 #---subdivide01-end
+# The subdivision (max edge length 0.001) is deterministic for a given mesh:
+# 335696 triangles; same ±5% cross-platform safety margin.
 if not math.isclose(mesh3.size(), 335696, rel_tol=5e-02):
     raise RuntimeError
 

@@ -1,7 +1,7 @@
 #!/bin/zsh
 pyindex=$1
-export PYMINVERS=("10" "11" "12" "13" "14")                                                    # Python minor versions to build
-export PYFULLVERS=("3.10.20" "3.11.15" "3.12.13" "3.13.13" "3.14.4")                           # Python full versions to build
+export PYMINVERS=("11" "12" "13" "14" "15")                                              # Python minor versions to build
+export PYFULLVERS=("3.11.15" "3.12.13" "3.13.13" "3.14.4" "3.15.3")                  # Python full versions to build
 export PYMINOR=${PYMINVERS[$pyindex+1]}                                                          # Python minor version
 export PYBASE=${HOME}/projets/CloudComPy/install/${PYFULLVERS[$pyindex+1]}                       # Python used to build venv for doc and tests
 export CLOUDCOMPY_SRC=${HOME}/projets/CloudComPy/CloudComPy                                    # CloudComPy source directory
@@ -24,8 +24,8 @@ export LIBIGL_REP=${HOME}/projets/CloudComPy/libigl                             
 export OPENCASCADE_REP=${CONDA_PATH}                                                   # directory of OpenCascade (remove the plugin in cmake options if not needed)
 # export PCLLIB_REP=${HOME}/projets/CloudComPy/pcl/install                               # patch on pcl lib (issue #100): libpcl_common.so
 export NBTHREADS=10                                                                    # number of threads for parallel make
-export CLOUDCOMPARE_VERSION="2.14.beta"                                                # CloudCompare version for documentation sed for doc)
-export CLOUDCOMPY_VERSION="2.13.90"                                                    # CloudComPy version for documentation sed for doc)
+export CLOUDCOMPARE_VERSION="2.14.0"                                                # CloudCompare version for documentation sed for doc)
+export CLOUDCOMPY_VERSION="2.14.0"                                                    # CloudComPy version for documentation sed for doc)
 export WHEELHOUSE_REPO=${HOME}/projets/CloudComPy/Wheelhouse
 
 . ${CONDA_ROOT}/etc/profile.d/conda.sh                                                 # required to have access to conda commands in a shell script
@@ -86,34 +86,19 @@ cloudcompy_setenv()
 cloudcompy_configure()
 {
     echo "# --- configure CloudComPy for Python 3.${PYMINOR} ---"
-    cmake \
+    cmake --preset wheel-macos \
     -S"${CLOUDCOMPY_SRC}" \
     -B"${CLOUDCOMPY_BUILD}" \
     -G"Unix Makefiles" \
-    -DBUILD_PYPI="1" \
-    -DBUILD_PY_TESTING:BOOL="1" \
-    -DBUILD_REFERENCE_DOC:BOOL="1" \
-    -DBUILD_TESTING:BOOL="1" \
-    -DCCCORELIB_SHARED:BOOL="1" \
-    -DCCCORELIB_USE_CGAL:BOOL="1" \
-    -DCCCORELIB_USE_QT_CONCURRENT:BOOL="1" \
-    -DCCCORELIB_USE_TBB:BOOL="0" \
     -DCLOUDCOMPARE_VERSION:STRING="${CLOUDCOMPARE_VERSION}" \
     -DCLOUDCOMPY_VERSION:STRING="${CLOUDCOMPY_VERSION}" \
     -DCGAL_DIR:PATH="${CONDA_PATH}/lib/cmake/CGAL" \
-    -DCMAKE_BUILD_TYPE:STRING="Release" \
-    -DCMAKE_OSX_DEPLOYMENT_TARGET="13.0" \
     -DCMAKE_INSTALL_PREFIX:PATH="${CLOUDCOMPY_INSTALL}" \
     -DCMAKE_INSTALL_RPATH="${CLOUDCOMPY_INSTALL}/cloudComPy/CloudCompare/CloudCompare.app/Contents/Frameworks" \
-    -DCMAKE_MACOSX_RPATH=ON \
-    -DCONDA_LIBS:PATH="${CONDA_PATH}/lib" \
     -DCONDA_PATH:PATH="${CONDA_PATH}" \
     -DCORK_INCLUDE_DIR:PATH="${CORK_REP}/src" \
     -DCORK_RELEASE_LIBRARY_FILE:FILEPATH="${CORK_REP}/lib/libcork.a" \
-    -DDRACO_INCLUDE_DIR:PATH="${CONDA_PATH}/include" \
-    -DDRACO_LIB_DIR:PATH="${CONDA_PATH}/lib" \
     -DDRACO_LIBRARIES:PATH="${CONDA_PATH}/lib/libdraco.a" \
-    -DEIGEN_INCLUDE_DIR:PATH="${CONDA_PATH}/include/eigen3" \
     -DEIGEN_ROOT_DIR:PATH="${CONDA_PATH}/include/eigen3" \
     -DFFMPEG_INCLUDE_DIR:PATH="${CONDA_PATH}/include" \
     -DFFMPEG_LIBRARY_DIR:FILEPATH="${CONDA_PATH}/lib" \
@@ -121,7 +106,6 @@ cloudcompy_configure()
     -DFBX_SDK_INCLUDE_DIR:PATH="${FBXSDK_REP}/include" \
     -DFBX_SDK_LIBRARY_DIR:PATH="${FBXSDK_REP}/lib/clang/release" \
     -DFBX_SDK_LIBRARY_FILE:FILEPATH="${FBXSDK_REP}/lib/clang/release/libfbxsdk.dylib" \
-    -DFBX_XML2_LIBRARY_FILE:FILEPATH="" \
     -DGDAL_INCLUDE_DIR:PATH="${CONDA_PATH}/include" \
     -DGDAL_LIBRARY:FILEPATH="${CONDA_PATH}/lib/libgdal.dylib" \
     -DGMPXX_INCLUDE_DIR:PATH="${CONDA_PATH}/include" \
@@ -137,81 +121,19 @@ cloudcompy_configure()
     -DMPFR_LIBRARIES:FILEPATH="${CONDA_PATH}/lib/libmpfr.dylib" \
     -DMPIR_INCLUDE_DIR:PATH="${CONDA_PATH}/include" \
     -DMPIR_RELEASE_LIBRARY_FILE:FILEPATH="${CONDA_PATH}/lib/libgmp.dylib" \
-    -DOPENCASCADE_78_OR_NEWER:BOOL="1" \
-    -DOPENCASCADE_DLL_DIR:PATH="${OPENCASCADE_REP}/lib" \
     -DOPENCASCADE_INC_DIR:PATH="${OPENCASCADE_REP}/include/opencascade" \
     -DOPENCASCADE_LIB_DIR:PATH="${OPENCASCADE_REP}/lib" \
-    -DOPENCASCADE_TBB_DLL_DIR:PATH="${OPENCASCADE_REP}/lib" \
-    -DOPTION_BUILD_CCVIEWER:BOOL="0" \
-    -DOPTION_SUPPORT_3DMOUSE_WITH_3DxWARE="0" \
-    -DOPTION_SUPPORT_3DMOUSE_WITH_HIDAPI="1" \
-    -DOPTION_HID_DEBUG="0" \
-    -DOPTION_USE_GDAL:BOOL="1" \
     -DOpenCV_DIR:PATH="${CONDA_PATH}/lib/cmake/opencv4" \
     -DPCL_DIR:PATH="${CONDA_PATH}/share/pcl-1.15" \
     -DPNG_INCLUDE_DIR:PATH="${CONDA_PATH}/include/libpng16" \
     -DPNG_LIBRARIES:FILEPATH="${CONDA_PATH}/lib/libpng16.dylib" \
-    -DPLUGIN_EXAMPLE_GL:BOOL="1" \
-    -DPLUGIN_EXAMPLE_IO:BOOL="1" \
-    -DPLUGIN_EXAMPLE_STANDARD:BOOL="1" \
-    -DPLUGIN_GL_QEDL:BOOL="1" \
-    -DPLUGIN_GL_QSSAO:BOOL="1" \
-    -DPLUGIN_IO_QADDITIONAL:BOOL="1" \
-    -DPLUGIN_IO_QCORE:BOOL="1" \
-    -DPLUGIN_IO_QCSV_MATRIX:BOOL="1" \
-    -DPLUGIN_IO_QDRACO:BOOL="1" \
-    -DPLUGIN_IO_QE57:BOOL="1" \
-    -DPLUGIN_IO_QFBX:BOOL="1" \
-    -DPLUGIN_IO_QLAS:BOOL="1" \
-    -DPLUGIN_IO_QLAS_FWF:BOOL="0" \
-    -DPLUGIN_IO_QPDAL:BOOL="0" \
-    -DPLUGIN_IO_QPHOTOSCAN:BOOL="1" \
-    -DPLUGIN_IO_QRDB:BOOL="0" \
-    -DPLUGIN_IO_QRDB_FETCH_DEPENDENCY:BOOL="1" \
-    -DPLUGIN_IO_QRDB_INSTALL_DEPENDENCY:BOOL="1" \
-    -DPLUGIN_IO_QSTEP:BOOL="1" \
-    -DPLUGIN_PYTHON="OFF" \
-    -DPLUGIN_STANDARD_3DMASC:BOOL="1" \
-    -DPLUGIN_STANDARD_MASONRY_QAUTO_SEG:BOOL="1" \
-    -DPLUGIN_STANDARD_MASONRY_QMANUAL_SEG:BOOL="1" \
-    -DPLUGIN_STANDARD_QANIMATION:BOOL="1" \
-    -DPLUGIN_STANDARD_QBROOM:BOOL="1" \
-    -DPLUGIN_STANDARD_QCANUPO:BOOL="1" \
-    -DPLUGIN_STANDARD_QCLOUDLAYERS:BOOL="1" \
-    -DPLUGIN_STANDARD_QCOLORIMETRIC_SEGMENTER:BOOL="1" \
-    -DPLUGIN_STANDARD_QCOMPASS:BOOL="1" \
-    -DPLUGIN_STANDARD_QCORK:BOOL="1" \
-    -DPLUGIN_STANDARD_QCSF:BOOL="1" \
-    -DPLUGIN_STANDARD_QFACETS:BOOL="1" \
-    -DPLUGIN_STANDARD_QHOUGH_NORMALS:BOOL="1" \
-    -DPLUGIN_STANDARD_QHPR:BOOL="1" \
-    -DPLUGIN_STANDARD_QJSONRPC:BOOL="1" \
-    -DPLUGIN_STANDARD_QM3C2:BOOL="1" \
-    -DPLUGIN_STANDARD_QMESH_BOOLEAN:BOOL="1" \
-    -DPLUGIN_STANDARD_QMPLANE:BOOL="1" \
-    -DPLUGIN_STANDARD_QPCL:BOOL="1" \
-    -DPLUGIN_STANDARD_QPCV:BOOL="1" \
-    -DPLUGIN_STANDARD_QPOISSON_RECON:BOOL="1" \
-    -DPLUGIN_STANDARD_QRANSAC_SD:BOOL="1" \
-    -DPLUGIN_STANDARD_QSRA:BOOL="1" \
-    -DPLUGIN_STANDARD_QTREEISO:BOOL="1" \
     -Dpybind11_DIR:PATH="${CONDA_PATH}/share/cmake/pybind11" \
-    -DPYTHONAPI_TEST_DIRECTORY:STRING="CloudComPy/Data" \
-    -DPYTHONAPI_EXTDATA_DIRECTORY:STRING="CloudComPy/ExternalData" \
-    -DPYTHONAPI_TRACES:BOOL="1" \
     -DPYMINOR:STRING="${PYMINOR}" \
     -DPYTHON_PREFERED_VERSION:STRING="3.${PYMINOR}" \
     -DPYTHONVENV_DIR:PATH="${PYTHONVENV}" \
-    -DQANIMATION_WITH_FFMPEG_SUPPORT:BOOL="1" \
-    -DQHULL_LIBRARY_DEBUG:FILEPATH="${CONDA_PATH}/lib/libqhullcpp.a" \
-    -DQHULL_LIBRARY_DEBUG_STATIC:FILEPATH="${CONDA_PATH}/lib/libqhullstatic_r.a" \
-    -DQHULL_LIBRARY_SHARED:FILEPATH="${CONDA_PATH}/lib/libqhull_r.dylib" \
-    -DQHULL_LIBRARY_STATIC:FILEPATH="${CONDA_PATH}/lib/libqhullstatic_r.a" \
     -DQhull_DIR:PATH="${CONDA_PATH}/lib/cmake/Qhull" \
     -DREPO_DIR:PATH="${CLOUDCOMPY_SRC}" \
     -DTBB_DIR:PATH="${CONDA_PATH}/lib/cmake/TBB" \
-    -DUSE_CONDA_PACKAGES:BOOL="1" \
-    -DUSE_EXTERNAL_QHULL_FOR_QHPR:BOOL="0" \
     -DXercesC_INCLUDE_DIR:PATH="${CONDA_PATH}/include" \
     -DXercesC_LIBRARY_DEBUG:FILEPATH="${CONDA_PATH}/lib/libxerces-c.dylib" \
     -DXercesC_LIBRARY_RELEASE:FILEPATH="${CONDA_PATH}/lib/libxerces-c.dylib" \
@@ -225,10 +147,61 @@ cloudcompy_build()
     cd ${CLOUDCOMPY_BUILD} && make -j${NBTHREADS} && make install
 }
 
+cloudcompy_strip()
+{
+    echo "# --- strip local symbols from the installed binaries ---"
+    # J4e: strip -x removes local and debug symbols, global symbols are kept,
+    # so the dynamic linker and the plugins are unaffected (no-op on the
+    # conda prerequisites, already stripped). Applied to the install tree
+    # after "make install", before the tarfile and the wheel: both
+    # deliverables are stripped, the wheel RECORD is generated afterwards,
+    # and the legacy tar keeps the same binaries as the wheel (same CDHash,
+    # de facto notarization of the tar via the wheel submission).
+    # Signature and notarization happen later, on the already stripped files.
+    # The code-signature invalidation warnings printed by strip are expected
+    # and silenced below: signing and notarization happen later, on the
+    # already stripped files. Read-only copies in the install tree (e.g.
+    # libfbxsdk.dylib copied from the Autodesk FBX SDK, installed r--r--r--)
+    # are made writable before stripping, otherwise strip fails and aborts
+    # the pipeline.
+    cd ${CLOUDCOMPY_INSTALL} || error_exit "access problem to ${CLOUDCOMPY_INSTALL}"
+    find . -type f \( -name "*.dylib" -o -name "*.so" -o -path "*/Contents/MacOS/*" \) \
+        -exec sh -c '
+            for f do
+                strip -x "$f" 2>/dev/null || {
+                    chmod u+w "$f" && strip -x "$f" 2>/dev/null || {
+                        echo "Error: strip failed on $f" 1>&2
+                        exit 1
+                    }
+                }
+            done
+        ' sh {} + || error_exit "strip failed"
+}
+
+cloudcompy_sign_install()
+{
+    echo "# --- sign the CloudComPy install tree (before the legacy tarfile) ---"
+    # J4e: strip -x modifies the binaries and invalidates their embedded
+    # signatures. The legacy tarfile is generated from the install tree
+    # BEFORE the wheel signing step: without a re-signature here, the tar
+    # ships binaries with invalid signatures and arm64 macOS kills the
+    # first dlopen at import time (EXC_BAD_ACCESS, CODESIGNING,
+    # "Invalid Page", silent death of the acceptance script).
+    # Re-signing here with the same tool and identity as the wheel
+    # (signatureCloudCompare.py) keeps the tar binaries in the same state
+    # as the wheel binaries: same CDHash, de facto notarization of the
+    # legacy tar via the wheel submission (j4d-30/31).
+    [ -n "${CC_BUNDLE_SIGN:-}" ] || error_exit "CC_BUNDLE_SIGN undefined (required to sign the legacy install tree)"
+    python3 ${CLOUDCOMPY_SRC}/CloudCompare/Scripts/mac/bundle/signatureCloudCompare.py ${CLOUDCOMPY_INSTALL}/cloudComPy
+}
+
 cloudcompy_tarfile()
 {
     echo "# --- generate CloudComPy binaries tarfile ---"
-    cd ${CLOUDCOMPY_INSTNAME} && find . -type d -name __pycache__ -exec rm -rf {} \;
+    # J3c4: absolute cd (same latent bug as the linux script, fixed in
+    # J3c3: a relative cd fails when the current directory is not the
+    # parent of the install tree).
+    cd ${CLOUDCOMPY_INSTALL} && find . -type d -name __pycache__ -exec rm -rf {} \;
     cd ${CLOUDCOMPY_INSTDIR} && rm -f ${CLOUDCOMPY_TARFILE} &&\
     tar -cvJf ${CLOUDCOMPY_TARFILE} ${CLOUDCOMPY_INSTNAME}
 }
@@ -240,13 +213,13 @@ cloudcompy_gen_wheel()
     conda deactivate
     source ${PYTHONVENV}/bin/activate
     echo "Python version: $(python --version)"
-    pip install build delocate wheel pkginfo
+    pip install build delocate wheel pkginfo twine
     cd ${CLOUDCOMPY_SRC}
     cp -f MacOS/pyproject.toml pyproject.toml
     cp -f MacOS/setup.py setup.py
     rm -rf build dist
     python -m build --wheel
-    delocate-wheel --ignore-missing-dependencies --no-sanitize-rpaths -v dist/*.whl
+    delocate-wheel --ignore-missing-dependencies -v dist/*.whl
     twine check dist/*.whl 
     deactivate
 }
@@ -293,13 +266,14 @@ cloudcompy_test()
     cd ${PYTHONTESTENV}/lib/python3.${PYMINOR}/site-packages/cloudComPy/doc/PythonAPI_test && ctest
 }
 
-conda_buildenv && \
-python_buildenv &&\
-cloudcompy_setenv && \
-cloudcompy_configure && \
-cloudcompy_build && \
-cloudcompy_gen_wheel&& \
-cloudcompy_sign_wheel && \
-cloudcompy_test
-
-#cloudcompy_tarfile && \
+conda_buildenv || error_exit "conda_buildenv failed"
+python_buildenv || error_exit "python_buildenv failed"
+cloudcompy_setenv || error_exit "cloudcompy_setenv failed"
+cloudcompy_configure || error_exit "cloudcompy_configure failed"
+cloudcompy_build || error_exit "cloudcompy_build failed"
+cloudcompy_strip || error_exit "cloudcompy_strip failed"
+cloudcompy_sign_install || error_exit "cloudcompy_sign_install failed"
+cloudcompy_tarfile || error_exit "cloudcompy_tarfile failed"
+cloudcompy_gen_wheel || error_exit "cloudcompy_gen_wheel failed"
+cloudcompy_sign_wheel || error_exit "cloudcompy_sign_wheel failed"
+cloudcompy_test || error_exit "cloudcompy_test failed"

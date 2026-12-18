@@ -151,8 +151,8 @@ const char* ScalarFieldPy_resizeSafe_doc= R"(
 Resizes memory (no exception thrown).
 
 :param int count: number of elements to keep/reserve in the ScalarField
-:param bool init: whether to initialize new elements
-:param float value: value for new elements
+:param bool init: whether to initialize new elements (optional, False by default)
+:param float value: value for new elements (optional, 0 by default)
 
 :return: success
 :rtype: bool)";

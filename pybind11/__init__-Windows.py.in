@@ -84,14 +84,10 @@ os.environ["QT_QPA_PLATFORM_PLUGIN_PATH"] = os.path.join(os.path.dirname(__file_
 # ---------------------------------------------------------------------------
 
 cloudComPyInstallDir = os.path.dirname(__file__)
-# automatic detection: PyPI build if module in site-packages
-is_in_site_packages = "site-packages" in cloudComPyInstallDir
-isPypiBuild = int(is_in_site_packages)
-
-if isPypiBuild:
-    from ._cloudComPy import *
-else:
-    from _cloudComPy import *
+# J3c3: the installed tree follows the wheel layout in every build mode
+# (module cloudComPy with the native library alongside __init__.py):
+# the import is relative, unconditionally.
+from ._cloudComPy import *
 
 initCC()
 initCloudCompare()

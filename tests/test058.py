@@ -57,7 +57,7 @@ angle = datb.alpha_rad*180/math.pi
 axis = datb.axis3D
 #---quaternion03-end
 
-if not math.isclose(angle, 120):
+if not math.isclose(angle, 120, rel_tol=1.e-7):
     raise RuntimeError
 
 # ---

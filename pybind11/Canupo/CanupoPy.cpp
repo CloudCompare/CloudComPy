@@ -174,7 +174,7 @@ bool ClassifyPy(
 
     assert(corePoints);
 
-    qCanupoProcess::Classify(classifierFilename, params, cloud, corePoints, corePointsDescriptors, realCorePoints, nullptr, nullptr);
+    qCanupoProcess::Classify(classifierFilename, params, cloud, corePoints, corePointsDescriptors, realCorePoints, nullptr, nullptr, true);
 
     //dispose of the 'virtual' core points (if any)
     if (corePoints != realCorePoints)

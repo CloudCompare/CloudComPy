@@ -340,8 +340,9 @@ struct PoissonRecon
         {
             if (densitySF)
             {
-                densitySF->release();
+                delete densitySF;
                 densitySF = nullptr;
+                s_densitySF = nullptr;
             }
             delete newMesh;
             newMesh = nullptr;
@@ -367,7 +368,7 @@ struct PoissonRecon
         {
             densitySF->computeMinAndMax();
             densitySF->showNaNValuesInGrey(false);
-            int sfIdx = newPC->addScalarField(densitySF);
+            int sfIdx = newPC->addScalarField(ccScalarField::Shared(densitySF));
             newPC->setCurrentDisplayedScalarField(sfIdx);
             newPC->showSF(true);
             newMesh->showColors(newPC->colorsShown());

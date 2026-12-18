@@ -50,13 +50,13 @@ dx = normals[:,0] -asfx
 dy = normals[:,1] -asfy
 dz = normals[:,2] -asfz
 
-if dx.max() > 1.e-7 or dx.min() < -1.e7:
+if dx.max() > 1.e-7 or dx.min() < -1.e-7:
     raise RuntimeError
 
-if dy.max() > 1.e-7 or dy.min() < -1.e7:
+if dy.max() > 1.e-7 or dy.min() < -1.e-7:
     raise RuntimeError
 
-if dz.max() > 1.e-7 or dz.min() < -1.e7:
+if dz.max() > 1.e-7 or dz.min() < -1.e-7:
     raise RuntimeError
 #---normals01-end
 

@@ -130,15 +130,14 @@ void export_ScalarField(py::module &m0)
         .def("getOffset", &CCCoreLib::ScalarField::getOffset, ScalarFieldPy_getOffset_doc)
         .def("getValue", getValue2, ScalarFieldPy_getValue_doc, py::return_value_policy::reference)
         .def("reserveSafe", &CCCoreLib::ScalarField::reserveSafe, ScalarFieldPy_reserveSafe_doc)
-        .def("resizeSafe", &CCCoreLib::ScalarField::resizeSafe, ScalarFieldPy_resizeSafe_doc)
+        .def("resizeSafe", &CCCoreLib::ScalarField::resizeSafe, ScalarFieldPy_resizeSafe_doc,
+             py::arg("count"), py::arg("initNewElements")=false, py::arg("valueForNewElements")=0)
         .def("setName", &CCCoreLib::ScalarField::setName, ScalarFieldPy_setName_doc)
         .def("setValue", &CCCoreLib::ScalarField::setValue, ScalarFieldPy_setValue_doc)
         .def("swap", &CCCoreLib::ScalarField::swap, ScalarFieldPy_swap_doc)
         .def("toNpArrayCopy", &ToNpArray_copy, ScalarFieldPy_toNpArrayCopy_doc)
         .def("toNpArrayNoCopy", &ToNpArray_py, ScalarFieldPy_toNpArrayNoCopy_doc)
         ;
-    //TODO optional parameters on resizeSafe
-
     py::class_<ccScalarField, CCCoreLib::ScalarField , std::unique_ptr<ccScalarField, py::nodelete>>(m0, "ccScalarField",
             ccScalarFieldPy_ccScalarField_doc)
         .def(py::init<const char*>(), py::arg("name")=nullptr, ccScalarFieldPy_ccScalarField_ctor_doc)

@@ -186,7 +186,7 @@ The contours are built via a rasterisation process.
 :rtype: tuple
 )";
 
-const char* cloudComPy_importFile_doc= R"(
+const char* cloudComPy_importFile_doc= R"doc(
 Load the entities (cloud or mesh) from a file containing several entities,
 and get file structure
 (some files as ``.E57`` provide structured information on content, 
@@ -212,10 +212,11 @@ Optional string extraData can also be used to filter (regular expression) the sc
 :param float,optional y: default 0
 :param float,optional z: default 0
 :param string,optional extraData: default empty string
+:param string,optional fileFilter: default empty string; name of the file filter to use, instead of the filter guessed from the file extension (e.g. ``"CSV matrix cloud (*.csv)"``)
 
 :return: a tuple (list of meshes, list of clouds, file structure)
 :rtype: tuple
-)";
+)doc";
 
 const char* cloudComPy_interpolatorParameters_doc=R"(
 Parameters for scalar fields interpolation from a source cloud to a destination cloud.

@@ -62,19 +62,21 @@ ccPointCloud* computeM3C2(std::vector<ccHObject*> clouds,
         return nullptr;
     }
 
-    qM3C2Process::s_M3C2Params = M3C2Params(); // init to default values
     if ((precisionMaps.size() == 6) && (scales.size() == 2))
     {
         CCTRACE("computeM3C2 using precision maps");
-        qM3C2Process::s_M3C2Params.usePrecisionMaps = true;
-        qM3C2Process::s_M3C2Params.cloud1PM.sX = precisionMaps[0];
-        qM3C2Process::s_M3C2Params.cloud1PM.sY = precisionMaps[1];
-        qM3C2Process::s_M3C2Params.cloud1PM.sZ = precisionMaps[2];
-        qM3C2Process::s_M3C2Params.cloud1PM.scale = scales[0];
-        qM3C2Process::s_M3C2Params.cloud2PM.sX = precisionMaps[3];
-        qM3C2Process::s_M3C2Params.cloud2PM.sY = precisionMaps[4];
-        qM3C2Process::s_M3C2Params.cloud2PM.sZ = precisionMaps[5];
-        qM3C2Process::s_M3C2Params.cloud2PM.scale = scales[1];
+        // upstream moved the M3C2 params into qM3C2Process.cpp: the precision maps
+        // are now set through the dialog widgets, read back by qM3C2Process::Compute
+        dlg.precisionMapsGroupBox->setChecked(true);
+        // the combo boxes list the scalar fields of each cloud, in cloud order
+        dlg.c1SxComboBox->setCurrentIndex(cloud1->getScalarFieldIndexByName(precisionMaps[0]->getName()));
+        dlg.c1SyComboBox->setCurrentIndex(cloud1->getScalarFieldIndexByName(precisionMaps[1]->getName()));
+        dlg.c1SzComboBox->setCurrentIndex(cloud1->getScalarFieldIndexByName(precisionMaps[2]->getName()));
+        dlg.c2SxComboBox->setCurrentIndex(cloud2->getScalarFieldIndexByName(precisionMaps[3]->getName()));
+        dlg.c2SyComboBox->setCurrentIndex(cloud2->getScalarFieldIndexByName(precisionMaps[4]->getName()));
+        dlg.c2SzComboBox->setCurrentIndex(cloud2->getScalarFieldIndexByName(precisionMaps[5]->getName()));
+        dlg.pm1ScaleDoubleSpinBox->setValue(scales[0]);
+        dlg.pm2ScaleDoubleSpinBox->setValue(scales[1]);
     }
     else
     {

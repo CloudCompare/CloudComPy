@@ -73,6 +73,9 @@ cloudCropZ = cloud.crop2D(poly, 2, True)
 cc.SavePointCloud(cloudCropZ, os.path.join(dataDir, "cloudCropZ.xyz"))
 npts = cloudCropZ.size()
 print("cloud.size %s" % npts)
+# Empirical window, asymmetric: this crop keeps nearly all the points of dataSample(5.0)
+# (189976 points on macOS); the classification of the points close to the polyline
+# boundary depends on the floating-point evaluation and varies across platforms.
 if npts < 189950 or npts > 189999:
     raise RuntimeError
 

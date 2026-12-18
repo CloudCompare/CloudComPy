@@ -20,6 +20,7 @@
 ##########################################################################
 
 set( USE_DOCS
+    buildingWheels.md
     BuildLinuxConda.md
     BuildLinuxCondaDocker.md
     BuildUbuntuNative.md
@@ -31,6 +32,7 @@ set( USE_DOCS
     UseLinuxCondaBinary.md
     UseMacOSCondaBinary.md
     UseWindowsCondaBinary.md
+    usingWheels.md
     )
     install(FILES ${USE_DOCS} DESTINATION cloudComPy/doc )
 

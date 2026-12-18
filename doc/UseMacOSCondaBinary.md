@@ -15,7 +15,7 @@ The macOS binary provides **CloudCompare** and **CloudCompy** (same as binaries 
 As CloudComPy is under development, these instructions and the link are subject to change from time to time...
 
 **CloudCompare** works as it is (no specific environment).
-It is located in CloudComPy312/CloudCompare/CloudCompare.app and can be launched from the Finder.
+It is located in `CloudComPy312/cloudComPy/CloudCompare/CloudCompare.app` and can be launched from the Finder.
 
 **CloudComPy** needs a Python 3.12 configuration with at least the following packages, either with aPython virtual env or with conda:
 
@@ -43,7 +43,7 @@ Unzip the CloudcomPy binary in the directory of your choice.
 
 ### Using CloudCompare and CloudComPy:
 
-CloudCompare is located in `CloudComPy311/CloudCompare/CloudCompare.app` and can be launched from the Finder.
+CloudCompare is located in `CloudComPy311/cloudComPy/CloudCompare/CloudCompare.app` and can be launched from the Finder.
 
 CloudcomPy requires to set the Python environment and the PYTHONPATH.
 
@@ -59,7 +59,7 @@ source ${HOME}/.venv312/bin/activate
 
 ```
 cd path/to/CloudComPy312
-source bin/envCloudComPyMacOS.zsh activate
+source cloudComPy/envCloudComPyMacOS.zsh activate
 ```
 
 
@@ -74,7 +74,7 @@ python myscript.py
 In the above Python environment:
 
 ```
-cd  <path install>/doc/PythonAPI_test
+cd  <path install>/cloudComPy/doc/PythonAPI_test
 ```
 
 To execute all the tests (takes about five minutes, creates about 2GB of data files):

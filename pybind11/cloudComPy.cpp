@@ -36,12 +36,22 @@
 #include <ccHObjectCaster.h>
 #include <ccRasterGrid.h>
 #include <ccClipBox.h>
+#include <ccGBLSensor.h>
 #include <ccCommon.h>
 #include <AutoSegmentationTools.h>
 #include <ParallelSort.h>
 #include <ccPointCloudInterpolator.h>
 #include <ReferenceCloud.h>
 #include <PointProjectionTools.h>
+
+#ifdef _MSC_VER
+// MSVC : PointCloudTpl<ccGenericPointCloud, QString>::addPoint est exporte par
+// QCC_DB_LIB.dll mais la base PointCloudTpl ne porte pas dllimport : toute
+// utilisation re-instancie le membre localement (LNK2005 contre l'import lib,
+// contourne historiquement par /FORCE:MULTIPLE). La declaration d'instanciation
+// explicite supprime l'instanciation locale et renvoie a l'export de la DLL.
+extern template void CCCoreLib::PointCloudTpl<ccGenericPointCloud, QString>::addPoint(const CCVector3&);
+#endif
 
 //#include <ccMainAppInterface.h>
 #include <viewerPy.h>
@@ -168,14 +178,15 @@ py::tuple importFilePy(const char* filename,
     double x = 0,
     double y = 0,
     double z = 0,
-    QString extraData = QString())
+    QString extraData = QString(),
+    QString fileFilter = QString())
 {
     std::vector<ccMesh*> meshes;
     std::vector<ccPointCloud*> clouds;
     std::vector<ccPolyline*> polys;
     std::vector<ccFacet*> facets;
     std::vector<QString> structure;
-    std::vector<ccHObject*> entities = importFile(filename, mode, x, y, z, extraData, &structure);
+    std::vector<ccHObject*> entities = importFile(filename, mode, x, y, z, extraData, fileFilter, &structure);
     for( auto entity : entities)
     {
         ccMesh* mesh = ccHObjectCaster::ToMesh(entity);
@@ -670,7 +681,7 @@ int LabelConnectedComponents_py(std::vector<ccHObject*> entities,
                                                                                         nullptr,
                                                                                         theOctree.data());
             totalComponentCount += componentCount;
-            CCCoreLib::ScalarField *sf = pc->getScalarField(sfIdx);
+            CCCoreLib::ScalarField::Shared sf = pc->getScalarField(sfIdx);
             sf->computeMinAndMax();
             pc->setCurrentDisplayedScalarField(sfIdx);
         }
@@ -1004,7 +1015,7 @@ ccHObject* MergeEntitiesPy(std::vector<ccHObject*> entities,
         ccPointCloud* firstCloud = nullptr;
 
         //whether to generate the 'original cloud index' scalar field or not
-        CCCoreLib::ScalarField* ocIndexSF = nullptr;
+        CCCoreLib::ScalarField::Shared ocIndexSF;
         size_t cloudIndex = 0;
         int sfIdx = -1;
 
@@ -2727,6 +2738,7 @@ PYBIND11_MODULE(_cloudComPy, m0)
 
     m0.def("importFile", &importFilePy,
            py::arg("filename"), py::arg("mode")=AUTO, py::arg("x")=0, py::arg("y")=0, py::arg("z")=0, py::arg("extraData")="",
+           py::arg("fileFilter")="",
            cloudComPy_importFile_doc);
 
     py::class_<ccPointCloudInterpolator::Parameters>(m0, "interpolatorParameters", cloudComPy_interpolatorParameters_doc)

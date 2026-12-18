@@ -3,10 +3,9 @@
 
 Miniconda provide almost all the prerequisite packages used to build cloudComPy.
 Only a few CloudCompare plugins require some libraries not provided in the conda packages.
-We do not use QT6 from Conda but a separate installation of the latest Qt6 sources (Qt6.10.2)
 
-The conda environment is built with a script : ```building/genEnv312Qt6.bat```. adapt the script with your cloudComPy source path.
-The package configuration is given in ```CloudComPy312Qt6_Ubuntu.yml``` (same set of packages in Linux build).
+The conda environments are built with a script : ```building/genCondaEnvs_Windows.ps1```. adapt the script with your cloudComPy source path.
+The package configuration is given in ```CloudComPy3xxQt6_Ubuntu.yml``` (xx = 11 to 15, Python3 minor version).
 
 ```
 cd cloudComPy\CloudComPy\building
@@ -18,7 +17,14 @@ mamba env create -y -n CloudComPy312 -f CloudComPy312Qt6_Ubuntu.yml
 ```
 
 You also need to build a small Python Venv to create a minimal Python environment used to build the documentation and run the tests.
-You have to adapt the script to set the path of Python 3.12 and the path of your venv.
+This venv is now created by the ```build.ps1``` script (requires the official Python python.org 3.x installation), either as a standalone step or in the full ```-All``` chain:
+
+```
+cd <your cloudComPy sources>
+.\build.ps1 -SetupVenv -PyMinor=12
+```
+
+The equivalent manual procedure (no longer required):
 
 ```
 cd "%USERPROFILE%\AppData\Local\Programs\Python\Python312"
@@ -27,7 +33,7 @@ python -m venv "%USERPROFILE%\CloudComPy\venv312doc"
 cd "%USERPROFILE%\CloudComPy"
 venv312doc\Scripts\activate
 %USERPROFILE%\CloudComPy\venv312doc\Scripts\python.exe -m pip install --upgrade pip
-pip install numpy requests psutil scipy sphinx_rtd_theme numpy-quaternion cmake matplotlib
+pip install numpy requests psutil scipy sphinx_rtd_theme numpy-quaternion cmake matplotlib build twine
 ```
 
 To build the Windows cloudComPy binaries, you need an MSVC installation up to date (Visual Studio 2026), and PowerShell 7.

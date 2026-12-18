@@ -471,12 +471,14 @@ const char* ccPrimitivesPy_ccPlane_setXWidth_doc= R"(
 Set or update plane width along 'X' dimension.
 
 :param float xWidth: plane width along 'X' dimension
+:param bool autoUpdate: whether to update the mesh vertices (optional, True by default)
 )";
 
 const char* ccPrimitivesPy_ccPlane_setYWidth_doc= R"(
 Set or update plane width along 'Y' dimension.
 
 :param float yWidth: plane width along 'Y' dimension
+:param bool autoUpdate: whether to update the mesh vertices (optional, True by default)
 )";
 
 const char* ccPrimitivesPy_ccQuadric_doc= R"(

@@ -1,0 +1,111 @@
+name: build-check (J1a)
+
+# Jalon J1a: build "leger" CloudComPy sur Linux (runner ubuntu-24.04).
+# Build Conda Python 3.12, plugins a dependances externes non-Conda desactives.
+# J4c-04 : steps separees par etage du script ci_linux_lean.sh (build puis
+# smoke). Sur une PR, la suite ctest (j4c-03) est reservee au workflow
+# build-binaries sur master : ici build + smoke suffisent (decision du 08/12).
+# J4c-05 : le workflow_dispatch manuel peut activer (1) la suite ctest
+# (run_tests), (2) un build+run sous AddressSanitizer (asan, diagnostic du
+# segfault test035 sous Windows : le heap glibc tolere le debordement que
+# le heap MSVC sanctionne), (3) un filtre ctest -R (ctest_filter, ex.
+# PYCC_test035). PR et push restent inchanges.
+
+on:
+  pull_request:
+    paths-ignore:
+      - '**.md'
+      - 'doc/**'
+      - 'sphinxDoc/**'
+  push:
+    branches:
+      - master
+      - 'ci/**'
+    paths-ignore:
+      - '**.md'
+      - 'doc/**'
+      - 'sphinxDoc/**'
+  workflow_dispatch:
+    inputs:
+      run_tests:
+        description: 'Run the ctest suite (j4c-03) in addition to build+smoke'
+        type: boolean
+        default: false
+      asan:
+        description: 'Linux build and run under AddressSanitizer (j4c-05 diagnostic)'
+        type: boolean
+        default: false
+      ubsan:
+        description: 'Add -fsanitize=undefined to the Linux build (UB diagnostic)'
+        type: boolean
+        default: false
+      ctest_filter:
+        description: 'ctest -R filter for the suite (e.g. PYCC_test035), empty = full suite'
+        type: string
+        default: ''
+
+jobs:
+  build-linux:
+    name: Linux leger (Conda 3.12)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - name: Checkout (avec sous-modules)
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Liberer de l'espace disque
+        run: sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL
+
+      - name: Espace disque initial
+        run: df -h /
+
+      - name: Environnement Conda (micromamba, cache)
+        uses: mamba-org/setup-micromamba@v2
+        with:
+          environment-file: building/CloudComPy312Qt6_Ubuntu.yml
+          environment-name: CloudComPy312
+          cache-environment: true
+          cache-environment-key: conda-linux-312-${{ hashFiles('building/CloudComPy312Qt6_Ubuntu.yml') }}
+          cache-downloads: true
+
+      - name: Espace disque apres creation de l'environnement Conda
+        run: df -h /
+
+      - name: Build (configuration, compilation, installation)
+        shell: bash -l {0}
+        env:
+          CLOUDCOMPY_CI_ASAN: ${{ inputs.asan && '1' || '0' }}
+          CLOUDCOMPY_CI_UBSAN: ${{ inputs.ubsan && '1' || '0' }}
+        run: |
+          eval "$(micromamba shell hook -s bash)"
+          micromamba activate CloudComPy312
+          bash building/ci_linux_lean.sh build
+
+      - name: Smoke test (cloudComPy etendu, j4c-01)
+        shell: bash -l {0}
+        env:
+          CLOUDCOMPY_CI_ASAN: ${{ inputs.asan && '1' || '0' }}
+          CLOUDCOMPY_CI_UBSAN: ${{ inputs.ubsan && '1' || '0' }}
+        run: |
+          eval "$(micromamba shell hook -s bash)"
+          micromamba activate CloudComPy312
+          bash building/ci_linux_lean.sh smoke
+
+      - name: Suite de tests ctest (j4c-03, dispatch uniquement)
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.run_tests }}
+        shell: bash -l {0}
+        env:
+          CLOUDCOMPY_CI_ASAN: ${{ inputs.asan && '1' || '0' }}
+          CLOUDCOMPY_CI_UBSAN: ${{ inputs.ubsan && '1' || '0' }}
+          CLOUDCOMPY_CI_CTEST_FILTER: ${{ inputs.ctest_filter }}
+        run: |
+          eval "$(micromamba shell hook -s bash)"
+          micromamba activate CloudComPy312
+          bash building/ci_linux_lean.sh tests
+
+      - name: Espace disque final
+        if: always()
+        run: df -h /

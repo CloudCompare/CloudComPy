@@ -125,7 +125,45 @@ set(PYTHONAPI_TEST_SCRIPTS
     test059.py
     test060.py
     test061.py
+    test062.py
+    test063.py
+    test064.py
     )
+
+# list of tests that may skip cleanly (conditional plugin or missing data):
+# a skipped test prints "Test skipped" and exits with status 0
+# (j4c: test032 = PCV, pas de contexte OpenGL sous Windows headless)
+set(PYTHONAPI_TEST_SKIPS
+    test032.py
+    test034.py
+    test050.py
+    test053.py
+    test056.py
+    test058.py
+    test061.py
+    test062.py
+    test064.py
+    )
+
+# list of tests with an individual timeout in seconds ("script:seconds"),
+# overriding the global Dart TimeOut of 40 s when a test is computation-heavy
+# (test061, HoughNormals plugin: measured 56 s on macOS, 13 s on Windows)
+set(PYTHONAPI_TEST_TIMEOUTS
+    test061.py:80
+    )
+
+# get the individual timeout of a test script (empty if none)
+function(pycc_timeout_of script result)
+    set(${result} "" PARENT_SCOPE)
+    foreach(entry IN LISTS PYTHONAPI_TEST_TIMEOUTS)
+        string(REPLACE ":" ";" kv "${entry}")
+        list(GET kv 0 name)
+        if(name STREQUAL "${script}")
+            list(GET kv 1 seconds)
+            set(${result} "${seconds}" PARENT_SCOPE)
+        endif()
+    endforeach()
+endfunction(pycc_timeout_of)
 
 # list of utilities
 set(PYTHONAPI_TEST_UTILITIES
@@ -133,14 +171,16 @@ set(PYTHONAPI_TEST_UTILITIES
     ${CMAKE_CURRENT_BINARY_DIR}/DartConfiguration.tcl
     )
 
+# the testfile of the install tree is generated from the test lists
 if(WIN32)
-    install(PROGRAMS DartTestfile.win.txt
+    install(PROGRAMS ${CMAKE_CURRENT_BINARY_DIR}/DartTestfile.cmake
             DESTINATION ${PYTHONAPI_TEST_SCRIPTS_DIRECTORY}
             RENAME CTestTestfile.cmake
            )
 else()
-    install(PROGRAMS DartTestfile.txt
+    install(PROGRAMS ${CMAKE_CURRENT_BINARY_DIR}/DartTestfile.cmake
             DESTINATION ${PYTHONAPI_TEST_SCRIPTS_DIRECTORY}
+            RENAME DartTestfile.txt
            )
 endif()
 
@@ -168,65 +208,26 @@ function(do_test arg)
     )
 endfunction(do_test)
 
-do_test(test001)
-do_test(test002)
-do_test(test003)
-do_test(test004)
-do_test(test005)
-do_test(test006)
-do_test(test007)
-do_test(test008)
-do_test(test009)
-do_test(test010)
-do_test(test011)
-do_test(test012)
-do_test(test013)
-do_test(test014)
-do_test(test015)
-do_test(test016)
-do_test(test017)
-do_test(test018)
-do_test(test019)
-do_test(test020)
-do_test(test021)
-do_test(test022)
-do_test(test023)
-do_test(test024)
-do_test(test025)
-do_test(test026)
-do_test(test027)
-do_test(test028)
-do_test(test029)
-do_test(test030)
-do_test(test031)
-do_test(test032)
-do_test(test033)
-do_test(test034)
-do_test(test035)
-do_test(test036)
-do_test(test037)
-do_test(test038)
-do_test(test039)
-do_test(test040)
-do_test(test041)
-do_test(test042)
-do_test(test043)
-do_test(test044)
-do_test(test045)
-do_test(test046)
-do_test(test047)
-do_test(test048)
-do_test(test049)
-do_test(test050)
-do_test(test051)
-do_test(test052)
-do_test(test053)
-do_test(test054)
-do_test(test055)
-do_test(test056)
-do_test(test057)
-do_test(test058)
-do_test(test059)
-do_test(test060)
-do_test(test061)
+# register the tests (build tree) and build the testfile content for the install tree
+set(DARTTESTFILE "")
+foreach(script IN LISTS PYTHONAPI_TEST_SCRIPTS)
+    get_filename_component(testname ${script} NAME_WE)
+    do_test(${testname})
+    string(APPEND DARTTESTFILE "add_test(PYCC_${testname} \"${EXEC_TEST}\" \"${script}\")\n")
+    if(script IN_LIST PYTHONAPI_TEST_SKIPS)
+        set_tests_properties(PYCC_${testname} PROPERTIES SKIP_REGULAR_EXPRESSION "Test skipped")
+        string(APPEND DARTTESTFILE "set_tests_properties(PYCC_${testname} PROPERTIES SKIP_REGULAR_EXPRESSION \"Test skipped\")\n")
+    endif()
+    pycc_timeout_of(${script} testtimeout)
+    if(testtimeout)
+        set_tests_properties(PYCC_${testname} PROPERTIES TIMEOUT ${testtimeout})
+        string(APPEND DARTTESTFILE "set_tests_properties(PYCC_${testname} PROPERTIES TIMEOUT ${testtimeout})\n")
+    endif()
+endforeach()
+
+# keep the historical trailing blank line of the Unix testfile
+if(NOT WIN32)
+    string(APPEND DARTTESTFILE "\n")
+endif()
+file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/DartTestfile.cmake "${DARTTESTFILE}")
 

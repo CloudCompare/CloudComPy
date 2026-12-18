@@ -1,0 +1,4 @@
+cd "@WORKROOT@"
+call @CMAKE_INSTALL_PREFIX@\envCloudComPy.bat doc
+del @SPHINXDOCTREES@\*.doctree
+"@PYTHONVENV@/Scripts/python.exe" -m sphinx -c @CMAKE_BINARY_DIR@/postInstall -b html -d @SPHINXDOCTREES@ @ALLSPHINXOPTS@ @CMAKE_INSTALL_PREFIX@\doc\html

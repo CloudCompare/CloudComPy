@@ -30,6 +30,14 @@ os.environ["_CCTRACE_"]="ON" # only if you want C++ debug traces
 import cloudComPy as cc
 from gendata import getSampleCloud, getSampleCloud2, dataDir, dataExtDir, isCoordEqual
 
+# J4c-02 : le viewer est hors perimetre en CI (rendu GL headless exclus au
+# cadrage J4a) ; les scripts CI posent la variable dediee
+# CLOUDCOMPY_TEST_HEADLESS=1 (DJ4c-3), non detectable via QT_QPA_PLATFORM
+# car le runner macOS ne pose pas offscreen. Pattern test050/058.
+if os.environ.get("CLOUDCOMPY_TEST_HEADLESS") == "1":
+    print("Test skipped")
+    sys.exit()
+
 #---rendermac-begin
 #   on macos, a first render is necessary before adding objects to the scene, 
 #   to avoid empty images later (TODO: fix this bug properly)

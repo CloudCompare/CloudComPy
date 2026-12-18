@@ -71,21 +71,45 @@ if res != 0:
 
 
 #---resampleOctree01-begin
+# resampleCloudWithOctree selects the octree level whose number of occupied cells is
+# the closest to newNumberOfPoints, then resamples at that level (one point per
+# occupied cell). As randomCloud is a random subsample of cloud (see SubsampleRandom01),
+# the occupied-cell counts are not reproducible: the expected value is computed from
+# randomCloud itself, the candidate levels close to 5000 points being here 5 and 6.
+cand5 = cc.CloudSamplingTools.resampleCloudWithOctreeAtLevel(randomCloud, octreeLevel=5,
+                                         resamplingMethod=cc.RESAMPLING_CELL_METHOD.CELL_CENTER).size()
+cand6 = cc.CloudSamplingTools.resampleCloudWithOctreeAtLevel(randomCloud, octreeLevel=6,
+                                         resamplingMethod=cc.RESAMPLING_CELL_METHOD.CELL_CENTER).size()
+expected = min((cand5, cand6), key=lambda v: abs(v - 5000))
+
 resOctrCloud = cc.CloudSamplingTools.resampleCloudWithOctree(randomCloud, newNumberOfPoints=5000,
                                          resamplingMethod=cc.RESAMPLING_CELL_METHOD.CELL_CENTER)
 resOctrCloud.setName("resOctrCloud")
 
-if resOctrCloud.size() < 1900 or resOctrCloud.size() > 8000:
-    raise RuntimeError
+if resOctrCloud.size() != expected:
+    raise RuntimeError(f"resampleCloudWithOctree: {resOctrCloud.size()} points, expected {expected}")
 #---resampleOctree01-end
 
 #---resampleOctreeLevel01-begin
+# The result is the number of occupied octree cells at the given level.
+# As randomCloud is a random subsample of cloud (see SubsampleRandom01), this number
+# is not reproducible: the reference is computed from cloud itself, read from a file.
+# Occupied cells of randomCloud are a subset of the occupied cells of cloud; the cells
+# emptied by the subsampling are the sparsely populated ones (many cells of dataSample
+# hold only a few points: measured 2072 occupied cells for randomCloud against 2262 for
+# cloud, i.e. 8.4% of cells emptied for 9.85% of the points removed), hence the
+# asymmetric tolerance below.
+resOctrFullCloud = cc.CloudSamplingTools.resampleCloudWithOctreeAtLevel(cloud, octreeLevel=5,
+                                         resamplingMethod=cc.RESAMPLING_CELL_METHOD.CELL_CENTER)
+expectedAtLevel = resOctrFullCloud.size()
+
 resOctrAlCloud  = cc.CloudSamplingTools.resampleCloudWithOctreeAtLevel(randomCloud, octreeLevel=5,
                                          resamplingMethod=cc.RESAMPLING_CELL_METHOD.CELL_CENTER)
 resOctrAlCloud.setName("resOctrAlCloud")
 
-if resOctrAlCloud.size() < 2050 or resOctrAlCloud.size() > 2100:
-    raise RuntimeError
+if resOctrAlCloud.size() < 0.88*expectedAtLevel or resOctrAlCloud.size() > expectedAtLevel:
+    raise RuntimeError(f"resampleCloudWithOctreeAtLevel: {resOctrAlCloud.size()} points, "
+                       f"expected between {0.88*expectedAtLevel:.0f} and {expectedAtLevel}")
 #---resampleOctreeLevel01-end
 
 #---sorFilter01-begin

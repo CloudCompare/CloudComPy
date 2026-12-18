@@ -4,7 +4,7 @@ build-backend = "scikit_build_core.build"
 
 [project]
 name = "cloudComPy"
-version = "2.13.90"
+version = "2.14.0"
 dependencies = ["numpy", "scipy", "requests", "psutil", "matplotlib", "numpy-quaternion", "cmake"]
 license = "GPL-3.0-or-later"
 license-files = ["License.txt"]
@@ -13,15 +13,15 @@ readme = "README.md"
 authors = [
   { name = "Paul RASCLE", email = "paul.rascle@openfields.fr" },
 ]
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 classifiers = [
   "Development Status :: 4 - Beta",
   "Programming Language :: Python :: 3 :: Only",
-  "Programming Language :: Python :: 3.10",
   "Programming Language :: Python :: 3.11",
   "Programming Language :: Python :: 3.12",
   "Programming Language :: Python :: 3.13",
   "Programming Language :: Python :: 3.14",
+  "Programming Language :: Python :: 3.15",
   "Private :: Do Not Upload",
 ]
 
@@ -35,19 +35,12 @@ build-dir = "build/{wheel_tag}"
 #build-dir = "/home/paul/projets/CloudComPy/build/{wheel_tag}"
 cmake.build-type = "Release"
 build.verbose = true
+cmake.args = ["--preset=wheel-linux"]
 
 [tool.scikit-build.cmake.define]
-BUILD_PYPI = true
-BUILD_PY_TESTING = true
-BUILD_REFERENCE_DOC = true
-BUILD_TESTING = false
-CCCORELIB_SHARED = true
-CCCORELIB_USE_CGAL = true
-CCCORELIB_USE_QT_CONCURRENT = true
-CCCORELIB_USE_TBB = false
 Boost_DIR = {env="Boost_DIR", default="Boost_DIR_not_set"}
 CGAL_DIR = {env="CGAL_DIR", default="CGAL_DIR_not_set"}
-CLOUDCOMPARE_VERSION = "2.14.beta"
+CLOUDCOMPARE_VERSION = "2.14.0"
 CMAKE_C_COMPILER = {env="CMAKE_C_COMPILER", default="CMAKE_C_COMPILER_not_set"}
 CMAKE_CXX_COMPILER = {env="CMAKE_CXX_COMPILER", default="CMAKE_CXX_COMPILER_not_set"}
 CMAKE_PREFIX_PATH = {env="CMAKE_PREFIX_PATH", default="CMAKE_PREFIX_PATH_not_set"}
@@ -76,75 +69,21 @@ MPFR_LIBRARIES = {env="MPFR_LIBRARIES", default="MPFR_LIBRARIES_not_set"}
 #MPFR_LIBRARIES_DIR = {env="MPFR_LIBRARIES_DIR", default="MPFR_LIBRARIES_DIR_not_set"}
 MPIR_INCLUDE_DIR = {env="MPIR_INCLUDE_DIR", default="MPIR_INCLUDE_DIR_not_set"}
 MPIR_RELEASE_LIBRARY_FILE = {env="MPIR_RELEASE_LIBRARY_FILE", default="MPIR_RELEASE_LIBRARY_FILE_not_set"}
-OPENCASCADE_78_OR_NEWER = true
 #OPENCASCADE_DLL_DIR = {env="OPENCASCADE_DLL_DIR", default="OPENCASCADE_DLL_DIR_not_set"}
 OPENCASCADE_INC_DIR = {env="OPENCASCADE_INC_DIR", default="OPENCASCADE_INC_DIR_not_set"}
 OPENCASCADE_LIB_DIR = {env="OPENCASCADE_LIB_DIR", default="OPENCASCADE_LIB_DIR_not_set"}
-OPTION_BUILD_CCVIEWER = false
-OPTION_USE_GDAL = true
-OPTION_SUPPORT_3DMOUSE_WITH_3DxWARE = false
-OPTION_SUPPORT_3DMOUSE_WITH_HIDAPI = true
-OPTION_HID_DEBUG = false
 #OpenMP_omp_LIBRARY = {env="OpenMP_omp_LIBRARY", default="OpenMP_omp_LIBRARY_not_set"}
-PLUGIN_EXAMPLE_GL = true
-PLUGIN_EXAMPLE_IO = true
-PLUGIN_EXAMPLE_STANDARD = true
-PLUGIN_GL_QEDL = true
-PLUGIN_GL_QSSAO = true
-PLUGIN_IO_QADDITIONAL = true
-PLUGIN_IO_QCORE = true
-PLUGIN_IO_QCSV_MATRIX = true
-PLUGIN_IO_QDRACO = true
-PLUGIN_IO_QE57 = true
-PLUGIN_IO_QFBX = true
-PLUGIN_IO_QLAS = true
-PLUGIN_IO_QLAS_FWF = false
-PLUGIN_IO_QPDAL = false
-PLUGIN_IO_QPHOTOSCAN = true
-PLUGIN_IO_QRDB = true
-PLUGIN_IO_QRDB_FETCH_DEPENDENCY = true
-PLUGIN_IO_QRDB_INSTALL_DEPENDENCY = true
-PLUGIN_IO_QSTEP = true
 #PLUGIN_PYTHON = "OFF"
-PLUGIN_STANDARD_3DMASC = true
 #PLUGIN_STANDARD_MASONRY_QAUTO_SEG = true
 #PLUGIN_STANDARD_MASONRY_QMANUAL_SEG = true
-PLUGIN_STANDARD_QANIMATION = true
-PLUGIN_STANDARD_QBROOM = true
-PLUGIN_STANDARD_QCANUPO = true
-PLUGIN_STANDARD_QCLOUDLAYERS = true
-PLUGIN_STANDARD_QCOLORIMETRIC_SEGMENTER = true
-PLUGIN_STANDARD_QCOMPASS = true
-PLUGIN_STANDARD_QCORK = true
-PLUGIN_STANDARD_QCSF = true
-PLUGIN_STANDARD_QFACETS = true
-PLUGIN_STANDARD_QHOUGH_NORMALS = true
-PLUGIN_STANDARD_QHPR = true
-PLUGIN_STANDARD_QJSONRPC = true
-PLUGIN_STANDARD_QM3C2 = true
-PLUGIN_STANDARD_QMESH_BOOLEAN = true
-PLUGIN_STANDARD_QMPLANE = true
-PLUGIN_STANDARD_QPCL = true
-PLUGIN_STANDARD_QPCV = true
-PLUGIN_STANDARD_QPOISSON_RECON = true
-PLUGIN_STANDARD_QRANSAC_SD = true
-PLUGIN_STANDARD_QSRA = true
-PLUGIN_STANDARD_QTREEISO = true
-PLUGIN_STANDARD_QVOXFALL = false
 PYMINOR = {env="PYMINOR", default="PYMINOR_not_set"}
-PYTHONAPI_EXTDATA_DIRECTORY = "CloudComPy/ExternalData"
-PYTHONAPI_TEST_DIRECTORY = "CloudComPy/Data"
-PYTHONAPI_TRACES = true
 PYTHON_PREFERED_VERSION  = {env="PYTHON_PREFERED_VERSION", default="PYTHON_PREFERED_VERSION_not_set"}
 PYTHONVENV_DIR = {env="PYTHONVENV_DIR", default="PYTHONVENV_DIR_not_set"}
 pybind11_DIR = {env="pybind11_DIR", default="pybind11_DIR_not_set"}
-QANIMATION_WITH_FFMPEG_SUPPORT = true
 #QT_PREFIX = {env="QT_PREFIX", default="QT_PREFIX_not_set"}
 Qt6_DIR = {env="Qt6_DIR", default="Qt6_DIR_not_set"}
 REPO_DIR = {env="REPO_DIR", default="REPO_DIR_not_set"}
 TBB_DIR = {env="TBB_DIR", default="TBB_DIR_not_set"}
-USE_CONDA_PACKAGES = true
-USE_EXTERNAL_QHULL_FOR_QHPR = false
 WHEEL_TAG = {env="SKBUILD_WHEEL_TAG", default="wheel_tag_not_set"}
 XercesC_INCLUDE_DIR = {env="XercesC_INCLUDE_DIR", default="XercesC_INCLUDE_DIR_not_set"}
 XercesC_LIBRARY_DEBUG = {env="XercesC_LIBRARY_DEBUG", default="XercesC_LIBRARY_DEBUG_not_set"}

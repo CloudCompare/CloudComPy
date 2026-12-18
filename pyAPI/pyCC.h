@@ -120,6 +120,8 @@ ccPolyline* loadPolyline(
  * \param x optional default 0
  * \param y optional default 0
  * \param z optional default 0
+ * \param fileFilter optional name of the file filter to use (e.g. "CSV matrix cloud (*.csv)"),
+ * default empty: the filter is guessed from the file extension
  * \return a vector of entities, empty if problem
  */
 std::vector<ccHObject*> importFile(const char* filename,
@@ -128,6 +130,7 @@ std::vector<ccHObject*> importFile(const char* filename,
     double y = 0,
     double z = 0,
     const QString& extraData=QString(),
+    const QString& fileFilter=QString(),
     std::vector<QString>* structure=nullptr);
 
 //! save a point cloud to a file

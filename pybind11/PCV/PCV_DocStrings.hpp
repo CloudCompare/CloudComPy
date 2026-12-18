@@ -54,6 +54,9 @@ Result on a ScalarField.
 :param bool,optional is360: use the whole sphere or not (default false)
 :param bool,optional isClosedMesh: if the mesh is closed, accelerate the computation (default false)
 
+:raises RuntimeError: when the computation fails (invalid parameters, or PCVCommand::Process failure,
+  which can occur in headless environments when the OpenGL context cannot be created).
+
 :return: success
 :rtype: bool
 )";

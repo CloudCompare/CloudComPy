@@ -30,7 +30,10 @@ python3 -m pip install --upgrade pip
 pip install numpy scipy requests psutil matplotlib numpy-quaternion cmake
 ```
 
-Unzip the CloudcomPy binary in the directory of your choice.
+Unzip the CloudcomPy binary in the directory of your choice. Since the
+december 2026 builds, the binary follows the wheel layout: the `cloudComPy`
+Python module, CloudCompare and the documentation are installed under
+`cloudComPy/` (the same content as the PyPI wheel).
 
 ### Using CloudCompare and CloudComPy:
 
@@ -46,7 +49,7 @@ source ${HOME}/.venv312/bin/activate
 
 ```
 cd path/to/CloudComPy312
-source bin/envCloudComPy.sh activate
+source cloudComPy/envCloudComPy.sh activate
 ```
 
 To run CloudCompare:

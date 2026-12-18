@@ -62,26 +62,44 @@ From the Python interpreter, Docstrings provide some documentation on the  metho
 Release notes starts with the October 18, 2021 CloudComPy release as reference.
 Have a look [here](doc/ReleaseNotes.md).
 
-# Experimental: PyPI wheels
+# New: PyPI wheels
 One of the easiest ways to install a Python module is to use the `pip` command that comes with your Python environment.
 For example, `pip install numpy`.
 
-We are currently working on setting up this service for cloudComPy. Since cloudComPy is not a pure Python module but relies primarily on CloudCompare’s C++ code, we need to create wheels (binary packages that can be downloaded and installed via pip). Each combination of operating system (Windows, Linux, macOS) and Python version (3.10 through 3.14) requires a specific wheel, for a total of 15 wheels.
+We are currently working on setting up this service for cloudComPy. Since cloudComPy is not a pure Python module but relies primarily on CloudCompare’s C++ code, we need to create wheels (binary packages that can be downloaded and installed via pip). Each combination of operating system (Windows, Linux, macOS) and Python version (3.11 through 3.15, with 3.15 currently built on Linux only) requires a specific wheel.
 
-The Windows wheels run on Windows 11; the Linux wheels are compiled on Ubuntu 20.04 and should work on any Linux distribution with GLIBC >= 2.39 (Ubuntu 24.04); and the macOS version must be 13.0 or higher (Apple processor).
+The Windows wheels run on Windows 11; the Linux wheels are compiled on Ubuntu 20.04 and should work on any Linux distribution with GLIBC >= 2.28 (Ubuntu 20.04); and the macOS version must be 13.0 or higher (Apple processor).
 
 For the first step of our development process, you’ll need to download the wheels from the [CloudComPy website](https://www.simulation.openfields.fr/index.php/projects/cloudcompy): After downloading the wheel of your choice, install it with pip,
-for example, `pip install cloudcompy-2.14.0-cp310-cp310-macosx_13_0_arm64.whl`.
+for example, `pip install cloudcompy-2.14.0-cp311-cp311-macosx_13_0_arm64.whl`.
 
-Here, 2.14.0 corresponds to the CloudComPy version, cp310 refers to Python 3.10, and macosx_13_0_arm64 refers to macOS, arm64 architecture (Apple), version 13.0 or higher.
+Here, 2.14.0 corresponds to the CloudComPy version, cp311 refers to Python 3.11, and macosx_13_0_arm64 refers to macOS, arm64 architecture (Apple), version 13.0 or higher.
 
-Next, we’ll upload the wheels to the PyPI servers once they’ve been sufficiently debugged. Feel free to test the available wheels and report any issues on [GitHub](https://github.com/CloudCompare/CloudComPy/issues) to help debug them!
+Next, we’ll upload the wheels to the PyPI servers once they’ve been accepted. Feel free to test the available wheels and report any issues on [GitHub](https://github.com/CloudCompare/CloudComPy/issues) to help debug them!
 
 To install and test a wheel, see [testing wheels](doc/testingWheels.md).
 
 If you'd like to view the instructions for building wheels, go to the [Building Wheels](doc/buildingWheels.md) page.
 
-# Production: non wheel binaries requiring a Conda or Python venv environment and a specific setup script
+# Continuous integration (GitHub Actions)
+
+The repository has a `build-check` workflow (`.github/workflows/build-check.yml`), triggered on each pull request and on pushes to `master` and `ci/**` branches (changes to documentation files alone do not trigger it).
+
+This is a **lightweight Linux build** (milestone J1a), for early detection of build regressions:
+
+ - Conda environment `building/CloudComPy312Qt6_Ubuntu.yml` created by micromamba, with cache;
+ - CloudComPy and CloudCompare built with CMake via `building/ci_linux_lean.sh`;
+ - plugins requiring external non-Conda dependencies (cork, FBX SDK, libigl, RDB SDK) are disabled in this CI build;
+ - Python traces (`PYTHONAPI_TRACES`) are enabled, as required by the patched CloudCompare;
+ - the conda-list file embedded in the install is regenerated from the build environment, to reflect the packages actually used (for user-side diagnostics); its name follows the unified scheme `conda-list_<host>_3xx`, with the host label auto-detected from `/etc/os-release`;
+ - a smoke test runs after install: the `cloudComPy` Python module is imported (which performs initialization and plugin loading);
+ - execution time: about 13 minutes.
+
+This lightweight build does **not** replace the production builds (conda binaries, PyPI wheels): it is a quick check. Fuller CI builds (other OS, complete plugin set, doc generation) will come in later milestones.
+
+A second workflow, `build-binaries` (milestone J1b), produces downloadable artifacts on the three OS: a `tar.xz` install tree (Linux), a `.zip` install tree (Windows) and a delocated PyPI wheel (macOS, arm64). The Linux and Windows jobs run on pushes to `master` and `v*` tags; the macOS job is triggered manually (`workflow_dispatch`), because free macOS runners are scarce. See [building/milestones/J1b.md](building/milestones/J1b.md) for details, usage of the artifacts, and the fixes that replaced the historical `/FORCE:MULTIPLE` linker workaround.
+
+# Production (legacy): non wheel binaries requiring a Conda or Python venv environment and a specific setup script
 
 ## CloudComPy: availables non wheel binaries
 

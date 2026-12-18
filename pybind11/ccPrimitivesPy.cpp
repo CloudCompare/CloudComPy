@@ -619,8 +619,10 @@ void export_ccPrimitives(py::module &m0)
         .def("getEquation", &plane_getEquation_py, ccPrimitivesPy_ccPlane_getEquation_doc)
         .def("getCenter", &ccPlane::getCenter, ccPrimitivesPy_ccPlane_getCenter_doc)
         .def("getNormal", &ccPlane::getNormal, ccPrimitivesPy_ccPlane_getNormal_doc)
-        .def("setXWidth", &ccPlane::setXWidth, ccPrimitivesPy_ccPlane_setXWidth_doc)
-        .def("setYWidth", &ccPlane::setYWidth, ccPrimitivesPy_ccPlane_setYWidth_doc)
+        .def("setXWidth", &ccPlane::setXWidth, ccPrimitivesPy_ccPlane_setXWidth_doc,
+             py::arg("xWidth"), py::arg("autoUpdate")=true)
+        .def("setYWidth", &ccPlane::setYWidth, ccPrimitivesPy_ccPlane_setYWidth_doc,
+             py::arg("yWidth"), py::arg("autoUpdate")=true)
         ;
 
     py::class_<ccQuadric, ccGenericPrimitive, ccMesh,

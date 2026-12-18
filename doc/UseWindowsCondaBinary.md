@@ -69,6 +69,11 @@ Of course, you can replace the name of the Conda environment (cpy312) with the n
 
 ### Unzip the cloudComPy binary in the directory of your choice. 
 
+Since the december 2026 builds, the binary follows the wheel layout: the
+`cloudComPy` Python module, `CloudCompare.exe` and the documentation are
+installed under `cloudComPy\` (the same content as the PyPI wheel); the
+`envCloudComPy.bat` helper moved from the install root to `cloudComPy\`.
+
 ## Using CloudCompare and CloudComPy:
 
 ### Two steps to set the environment
@@ -79,7 +84,7 @@ From the Command Prompt, activate the Python venv, cd to the cloudComPy install 
 ```bat
 cd %USERPROFILE%\CloudComPy
 venv312\Scripts\activate
-cd install\CloudComPy312 rem where the cloudComPy binary file was extracted
+cd install\CloudComPy312\cloudComPy rem where the cloudComPy binary file was extracted
 envCloudComPy.bat
 ```
 #### With the Conda env
@@ -87,7 +92,7 @@ From the Conda Command prompt, activate the Conda env, cd to the cloudComPy inst
 
 ```bat
 conda activate cpy312
-cd install\CloudComPy312 rem where the cloudComPy binary file was extracted
+cd install\CloudComPy312\cloudComPy rem where the cloudComPy binary file was extracted
 envCloudComPy.bat
 ```
 
@@ -116,7 +121,7 @@ If you're using a Python venv and looking for an integrated development environm
 
 In the virtual environment above :
 ```bat
-cd  <path install>\CloudComPy312\doc\PythonAPI_test
+cd  <path install>\CloudComPy312\cloudComPy\doc\PythonAPI_test
 ```
 
 To execute all the tests (takes about three minutes, creates about 2.3GB of data files):
